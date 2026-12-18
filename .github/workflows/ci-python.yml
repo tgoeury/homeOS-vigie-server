@@ -1,0 +1,34 @@
+name: ci-python
+
+on:
+  push:
+    branches: [main, master]
+    paths: ["packages/**", "pyproject.toml", "uv.lock", "openapi.json", ".github/workflows/ci-python.yml"]
+  pull_request:
+    paths: ["packages/**", "pyproject.toml", "uv.lock", "openapi.json", ".github/workflows/ci-python.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Lint et format
+        run: |
+          uv run ruff check packages
+          uv run ruff format --check packages
+      - name: Types (strict)
+        run: uv run mypy packages/vigie_core/src packages/vigie_edge/src packages/vigie_agents/src packages/vigie_lab/src
+      - name: Tests
+        run: uv run pytest
+      - name: Frontière d'import — l'edge n'embarque ni la pile d'entraînement ni celle des agents
+        run: |
+          ! uv run python -c "import vigie_edge.main, sys; bad = {'sklearn', 'pandas', 'mlflow', 'prefect', 'pydantic_ai'} & set(sys.modules); print(bad); sys.exit(0 if bad else 1)"
+      - name: Contrat OpenAPI à jour
+        run: |
+          uv run vigie-edge openapi --out /tmp/openapi.json
+          diff -u openapi.json /tmp/openapi.json \
+            || (echo "::error::openapi.json n'est plus à jour : lancer 'uv run vigie-edge openapi --out openapi.json'" && exit 1)

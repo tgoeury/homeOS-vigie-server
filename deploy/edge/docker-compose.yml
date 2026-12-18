@@ -1,0 +1,34 @@
+# vigie — service edge (RPi 3 ou tout hôte allumé en permanence).
+#   cp ../../.env.example .env && $EDITOR .env && docker compose up -d
+# Watchtower, déjà présent dans homeOS, tire les nouvelles images.
+services:
+  vigie:
+    image: ghcr.io/tgoeury/homeos-vigie-edge:latest
+    container_name: homeos-vigie
+    restart: unless-stopped
+    ports:
+      # 8090 est pris sur le RPi par jobsmith : l'edge est publié sur 8110.
+      - "8110:8090"
+    env_file: .env
+    environment:
+      - TZ=Europe/Paris
+      - VIGIE_DATA_DIR=/app/data
+      # Annonce au portail homeOS (cf. portal/README.md)
+      - VIGIE_REGISTRY_MQTT_HOST=192.168.1.19
+      # Lien et sonde /health du portail : le port publié, pas celui du conteneur.
+      - VIGIE_PUBLIC_URL=http://192.168.1.19:8110
+      - HOMEOS_PUBLIC_HOST=192.168.1.19
+      - HOMEOS_HOST_LABEL=rpi
+    volumes:
+      # vigie.db, sauvegardes et clé de chiffrement. Le répertoire doit appartenir à l'uid 1000.
+      - ./vigie_data:/app/data
+    # Sur un RPi 3 (1 Go partagé), plafonner protège les services voisins.
+    # Valeur à fixer après mesure (jalon M0). Sans effet tant que le noyau du RPi
+    # démarre avec cgroup_disable=memory (cas au 2026-12-18) :
+    # mem_limit: 300m
+    networks:
+      - homeos-net
+
+networks:
+  homeos-net:
+    external: true

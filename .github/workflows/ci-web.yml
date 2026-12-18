@@ -1,0 +1,31 @@
+name: ci-web
+
+on:
+  push:
+    branches: [main, master]
+    paths: ["web/**", "openapi.json", ".github/workflows/ci-web.yml"]
+  pull_request:
+    paths: ["web/**", "openapi.json", ".github/workflows/ci-web.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-fund --no-audit
+      - name: Client d'API à jour avec le contrat
+        run: |
+          npm run -s api
+          git diff --exit-code src/api/schema.d.ts \
+            || (echo "::error::src/api/schema.d.ts n'est plus à jour : lancer 'npm run api'" && exit 1)
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx vite build

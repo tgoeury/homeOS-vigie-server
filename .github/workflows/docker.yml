@@ -1,0 +1,121 @@
+name: docker
+
+# Construit, teste puis publie l'image vigie_edge sur ghcr.io. Aucun secret à configurer.
+#   push sur main/master → :latest et :<sha court>
+#   tag vX.Y.Z           → :X.Y.Z, :X.Y, :X et :latest
+#   pull request         → construit et teste, sans publier
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/homeos-vigie-edge
+  PLATFORMS: linux/amd64,linux/arm64
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build amd64 (chargé localement pour pouvoir le lancer)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: vigie-edge:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Test de démarrage
+        run: |
+          docker run -d --name vigie -p 8090:8090 -e VIGIE_BOOTSTRAP_TOKEN=vigie_ci_token vigie-edge:test
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8090/health && break; sleep 1; done
+          curl -fs http://127.0.0.1:8090/health | grep -q '"status":"ok"'
+          # La page web est servie, l'API exige un jeton et répond avec le bon.
+          curl -fs http://127.0.0.1:8090/ | grep -q '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/api/v1/state)" = 401
+          curl -fs -H "Authorization: Bearer vigie_ci_token" http://127.0.0.1:8090/api/v1/state | grep -q '"configured":false'
+          # La base a bien été créée dans le volume de données.
+          docker exec vigie test -f /app/data/vigie.db
+          docker logs vigie
+
+      - name: Contrôle de fuite — ni données ni secrets dans l'image
+        run: |
+          docker run --rm --entrypoint sh vigie-edge:test -c \
+            'test -z "$(ls -A /app/data)" && ! find / -xdev \( -name ".env" -o -name "*.db" -o -name "secret.key" \) -not -path "/proc/*" 2>/dev/null | grep .'
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build multi-architecture et publication
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ env.PLATFORMS }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+
+      # Image du lab : amd64 seulement (Yoga). MLflow, Prefect et l'entraînement.
+      - id: meta-lab
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/homeos-vigie-lab
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+            type=semver,pattern={{version}}
+
+      - name: Build et publication de l'image du lab
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.lab
+          build-args: GIT_SHA=${{ github.sha }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta-lab.outputs.tags }}
+          labels: ${{ steps.meta-lab.outputs.labels }}
+
+      # Image des agents : amd64 seulement, elle tourne à côté du modèle local.
+      - id: meta-agents
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/homeos-vigie-agents
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+            type=semver,pattern={{version}}
+
+      - name: Build et publication de l'image des agents
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.agents
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta-agents.outputs.tags }}
+          labels: ${{ steps.meta-agents.outputs.labels }}

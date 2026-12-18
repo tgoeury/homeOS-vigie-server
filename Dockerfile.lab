@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+# Image du lab : entraînement, MLflow, Prefect. Une seule image pour les trois services du
+# lab, ce qui garantit les mêmes versions de MLflow et de Prefect côté client et serveur.
+# Aucune donnée ni secret n'y est embarqué.
+FROM python:3.12-slim AS build
+COPY --from=ghcr.io/astral-sh/uv:0.11.25 /uv /bin/uv
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1
+WORKDIR /src
+COPY pyproject.toml uv.lock ./
+COPY packages packages
+RUN uv sync --frozen --no-dev --no-editable --package vigie-lab
+
+FROM python:3.12-slim
+RUN useradd --uid 1000 --create-home appuser && mkdir -p /lab && chown appuser /lab
+COPY --from=build /opt/venv /opt/venv
+# Commit de l'image, tracé dans chaque run MLflow (git n'est pas dans l'image).
+ARG GIT_SHA=inconnu
+ENV PATH=/opt/venv/bin:$PATH VIGIE_LAB_DATA_DIR=/lab PYTHONUNBUFFERED=1 \
+    MLFLOW_DISABLE_AGENT_HINT=1 PREFECT_HOME=/lab/prefect \
+    GIT_PYTHON_REFRESH=quiet VIGIE_LAB_GIT_SHA=$GIT_SHA
+USER appuser
+WORKDIR /lab
+VOLUME /lab
+CMD ["vigie-lab", "serve"]

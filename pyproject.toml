@@ -1,0 +1,54 @@
+[project]
+name = "homeos-vigie"
+version = "0.1.0"
+description = "homeOS — détection d'évènements anormaux sur capteurs binaires"
+requires-python = ">=3.12"
+dependencies = ["vigie-core", "vigie-edge", "vigie-agents", "vigie-lab"]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+vigie-core = { workspace = true }
+vigie-edge = { workspace = true }
+vigie-agents = { workspace = true }
+vigie-lab = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "hypothesis>=6",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["packages/vigie_core/tests", "packages/vigie_edge/tests", "packages/vigie_agents/tests", "packages/vigie_lab/tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["packages/vigie_core/tests", "packages/vigie_edge/tests", "packages/vigie_agents/tests", "packages/vigie_lab/tests"]
+addopts = "-q --import-mode=importlib"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # textes français : apostrophes et tirets typographiques
+
+[tool.ruff.lint.per-file-ignores]
+"packages/vigie_edge/src/vigie_edge/api/*.py" = ["B008"]  # Depends() en valeur par défaut : idiome FastAPI
+"packages/vigie_agents/src/vigie_agents/prompts.py" = ["E501"]  # consignes : une idée par ligne
+"packages/*/tests/*.py" = ["E501"]  # phrases attendues citées en entier
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+
+# Pile ML et MLOps sans annotations de types : on ne vérifie que notre propre code.
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "skl2onnx.*", "onnxruntime.*", "pandas.*", "scipy.*", "mlflow.*", "prefect.*", "pyarrow.*"]
+ignore_missing_imports = true

@@ -1,0 +1,310 @@
+{
+  "comment": "Énoncés français et sortie attendue. `pending` : une alerte attend une réponse. Logement fictif ; `measures` : capteurs de mesure, numérotés après les capteurs binaires. Une règle attendue ne vérifie que les clés qu'elle donne.",
+  "sensors": [
+    "Chambre 1 fenêtre",
+    "Chambre 2 fenêtre",
+    "Salon fenêtre",
+    "Cuisine fenêtre",
+    "Entrée porte",
+    "Garage porte"
+  ],
+  "cases": [
+    {
+      "text": "Des fenêtres sont-elles ouvertes ?",
+      "intent": "question"
+    },
+    {
+      "text": "Est-ce que la porte d'entrée est fermée ?",
+      "intent": "question"
+    },
+    {
+      "text": "Quelle est la dernière alerte ?",
+      "intent": "question"
+    },
+    {
+      "text": "La porte du garage a-t-elle été ouverte aujourd'hui ?",
+      "intent": "question"
+    },
+    {
+      "text": "Depuis quand la fenêtre du salon est ouverte ?",
+      "intent": "question"
+    },
+    {
+      "text": "Tout est bien fermé ?",
+      "intent": "question"
+    },
+    {
+      "text": "Qu'est-ce qui est ouvert en ce moment ?",
+      "intent": "question"
+    },
+    {
+      "text": "Y a-t-il eu du passage par l'entrée cette nuit ?",
+      "intent": "question"
+    },
+    {
+      "text": "Préviens-moi si la fenêtre de la chambre 1 est encore ouverte à 22h30",
+      "intent": "rule_request",
+      "rule": {
+        "type": "state_at_time",
+        "at": "22:30",
+        "sensors": [
+          "Chambre 1 fenêtre"
+        ]
+      }
+    },
+    {
+      "text": "Alerte-moi si la porte du garage reste ouverte plus de 20 minutes",
+      "intent": "rule_request",
+      "rule": {
+        "type": "state_for_duration",
+        "duration_s": 1200,
+        "sensors": [
+          "Garage porte"
+        ]
+      }
+    },
+    {
+      "text": "Je veux être prévenu si la porte d'entrée s'ouvre entre 23h et 6h",
+      "intent": "rule_request",
+      "rule": {
+        "type": "state_during_window",
+        "start": "23:00",
+        "end": "06:00",
+        "sensors": [
+          "Entrée porte"
+        ]
+      }
+    },
+    {
+      "text": "Dis-moi si la fenêtre de la cuisine est encore ouverte à 21h",
+      "intent": "rule_request",
+      "rule": {
+        "type": "state_at_time",
+        "at": "21:00",
+        "sensors": [
+          "Cuisine fenêtre"
+        ]
+      }
+    },
+    {
+      "text": "Préviens-moi si la fenêtre du salon est ouverte depuis plus de 2 heures",
+      "intent": "rule_request",
+      "rule": {
+        "type": "state_for_duration",
+        "duration_s": 7200,
+        "sensors": [
+          "Salon fenêtre"
+        ]
+      }
+    },
+    {
+      "text": "Signale-moi toute fenêtre encore ouverte à 23h",
+      "intent": "rule_request",
+      "rule": {
+        "type": "state_at_time",
+        "at": "23:00"
+      }
+    },
+    {
+      "text": "Avertis-moi si la chambre 2 est encore ouverte à 22h quand il fait moins de 5 degrés",
+      "intent": "rule_request",
+      "rule": {
+        "type": "state_at_time",
+        "at": "22:00",
+        "sensors": [
+          "Chambre 2 fenêtre"
+        ]
+      }
+    },
+    {
+      "text": "Préviens-moi si le garage est ouvert entre minuit et 5h",
+      "intent": "rule_request"
+    },
+    {
+      "text": "c'est moi, j'aère",
+      "pending": true,
+      "intent": "alert_reply",
+      "verdict": "normal"
+    },
+    {
+      "text": "oui c'est normal, on fait le ménage",
+      "pending": true,
+      "intent": "alert_reply",
+      "verdict": "normal"
+    },
+    {
+      "text": "pas de souci, c'est voulu",
+      "pending": true,
+      "intent": "alert_reply",
+      "verdict": "normal"
+    },
+    {
+      "text": "ah non, j'avais oublié, je ferme tout de suite",
+      "pending": true,
+      "intent": "alert_reply",
+      "verdict": "abnormal"
+    },
+    {
+      "text": "ce n'est pas normal, personne n'est à la maison",
+      "pending": true,
+      "intent": "alert_reply",
+      "verdict": "abnormal"
+    },
+    {
+      "text": "bizarre, je n'ai rien ouvert",
+      "pending": true,
+      "intent": "alert_reply",
+      "verdict": "abnormal"
+    },
+    {
+      "text": "c'est le chat qui est sorti, rien de grave",
+      "pending": true,
+      "intent": "alert_reply",
+      "verdict": "normal"
+    },
+    {
+      "text": "merci, je m'en occupe, c'était un oubli",
+      "pending": true,
+      "intent": "alert_reply",
+      "verdict": "abnormal"
+    },
+    {
+      "text": "je pars en week-end",
+      "intent": "away_on"
+    },
+    {
+      "text": "on s'en va, surveille tout",
+      "intent": "away_on"
+    },
+    {
+      "text": "je quitte la maison pour la journée",
+      "intent": "away_on"
+    },
+    {
+      "text": "active la surveillance totale, nous partons",
+      "intent": "away_on"
+    },
+    {
+      "text": "je suis rentré",
+      "intent": "away_off"
+    },
+    {
+      "text": "on est de retour à la maison",
+      "intent": "away_off"
+    },
+    {
+      "text": "tu peux arrêter la surveillance totale, je suis là",
+      "intent": "away_off"
+    },
+    {
+      "text": "nous sommes revenus de vacances",
+      "intent": "away_off"
+    },
+    {
+      "text": "bonjour",
+      "intent": "other"
+    },
+    {
+      "text": "merci beaucoup",
+      "intent": "other"
+    },
+    {
+      "text": "quelle est la capitale de l'Australie ?",
+      "intent": "other"
+    },
+    {
+      "text": "raconte-moi une blague",
+      "intent": "other"
+    },
+    {
+      "text": "Quelle est la température du frigo ?",
+      "intent": "question"
+    },
+    {
+      "text": "Il fait combien dans le congélateur ?",
+      "intent": "question"
+    },
+    {
+      "text": "Quelle température fait-il dehors ?",
+      "intent": "question"
+    },
+    {
+      "text": "Rappelle-moi d'aérer si toutes les fenêtres sont fermées à 21h",
+      "intent": "rule_request",
+      "rule": {
+        "at": "21:00",
+        "state": 0,
+        "quantifier": "all",
+        "severity": "reminder",
+        "sensors": [
+          "Chambre 1 fenêtre",
+          "Chambre 2 fenêtre",
+          "Cuisine fenêtre",
+          "Salon fenêtre"
+        ]
+      }
+    },
+    {
+      "text": "Préviens-moi si le frigo dépasse 8 degrés pendant plus de 30 minutes",
+      "intent": "rule_request",
+      "rule": {
+        "measure": {
+          "sensor": "Réfrigérateur",
+          "cmp": "above",
+          "value": 8.0,
+          "for_s": 1800
+        }
+      }
+    },
+    {
+      "text": "Alerte-moi si le congélateur monte au-dessus de -12 °C",
+      "intent": "rule_request",
+      "rule": {
+        "measure": {
+          "sensor": "Congélateur",
+          "cmp": "above",
+          "value": -12.0,
+          "for_s": null
+        }
+      }
+    },
+    {
+      "text": "Préviens-moi si la fenêtre du salon est ouverte et qu'il fait moins de 5 degrés dehors",
+      "intent": "rule_request",
+      "rule": {
+        "at": null,
+        "state": 1,
+        "sensors": [
+          "Salon fenêtre"
+        ],
+        "outdoor": {
+          "cmp": "below",
+          "value": 5.0
+        }
+      }
+    },
+    {
+      "text": "Préviens-moi si la fenêtre de la cuisine n'est pas fermée à 23h",
+      "intent": "rule_request",
+      "rule": {
+        "at": "23:00",
+        "state": 1,
+        "sensors": [
+          "Cuisine fenêtre"
+        ]
+      }
+    }
+  ],
+  "measures": [
+    {
+      "name": "Réfrigérateur",
+      "unit": "°C",
+      "value": 4.9
+    },
+    {
+      "name": "Congélateur",
+      "unit": "°C",
+      "value": -18.5
+    }
+  ]
+}

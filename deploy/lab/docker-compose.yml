@@ -1,0 +1,62 @@
+# vigie — services du Yoga.
+#   cp .env.example .env && $EDITOR .env
+#   docker compose --profile mlops up -d      # MLflow, Prefect, lab planifié
+#   docker compose --profile llm up -d        # agents du chat
+# Les deux profils peuvent tourner ensemble ; sur 8 Go, l'entraînement et le LLM local ne
+# devraient pas tourner en même temps (le LLM est déchargé quand il ne sert pas).
+#
+# Réseau de l'hôte : les services se joignent sur 127.0.0.1, et l'edge (sur le RPi) n'a
+# besoin que du port des agents. Le lab appelle l'edge ; l'edge n'appelle jamais le lab.
+
+x-lab: &lab
+  image: ghcr.io/tgoeury/homeos-vigie-lab:latest
+  restart: unless-stopped
+  network_mode: host
+  env_file: .env
+  volumes:
+    - ./lab_data:/lab   # instantanés, base MLflow, artefacts, bundles. À sauvegarder.
+
+services:
+  mlflow:
+    <<: *lab
+    profiles: ["mlops"]
+    container_name: homeos-vigie-mlflow
+    environment:
+      # Exécuteur de tâches de MLflow 3 (IA générative, inutile ici) : huit processus et
+      # 1,9 Go de plus. Désactivé, et un seul processus serveur : 375 Mo mesurés.
+      - MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000 --workers 1
+      --backend-store-uri sqlite:////lab/mlflow-server.db
+      --artifacts-destination /lab/mlartifacts
+      --allowed-hosts "*"
+
+  prefect:
+    <<: *lab
+    profiles: ["mlops"]
+    container_name: homeos-vigie-prefect
+    environment:
+      - PREFECT_SERVER_API_HOST=0.0.0.0
+      - PREFECT_SERVER_API_PORT=4200
+    command: prefect server start
+
+  lab:
+    <<: *lab
+    profiles: ["mlops"]
+    container_name: homeos-vigie-lab
+    depends_on: [mlflow, prefect]
+    environment:
+      - PREFECT_API_URL=http://127.0.0.1:4200/api
+      - VIGIE_LAB_MLFLOW_URI=http://127.0.0.1:5000
+    command: vigie-lab serve   # vérifie les déclencheurs toutes les 30 min, dérive chaque jour
+
+  vigie_agents:
+    profiles: ["llm"]
+    image: ghcr.io/tgoeury/homeos-vigie-agents:latest
+    container_name: homeos-vigie-agents
+    restart: unless-stopped
+    network_mode: host
+    env_file: .env
+    environment:
+      - VIGIE_AGENTS_HOST=0.0.0.0
+      - VIGIE_AGENTS_PORT=8091

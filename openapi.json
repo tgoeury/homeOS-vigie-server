@@ -1,0 +1,5306 @@
+{
+  "components": {
+    "schemas": {
+      "ActivateIn": {
+        "properties": {
+          "duration_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expiration automatique",
+            "title": "Duration S"
+          }
+        },
+        "title": "ActivateIn",
+        "type": "object"
+      },
+      "AgentsStatusOut": {
+        "properties": {
+          "configured": {
+            "description": "VIGIE_AGENTS_URL est renseigné",
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "default_model": {
+            "default": "",
+            "title": "Default Model",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/LlmProviderOut"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "reachable": {
+            "title": "Reachable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "configured",
+          "reachable"
+        ],
+        "title": "AgentsStatusOut",
+        "type": "object"
+      },
+      "AlertOut": {
+        "properties": {
+          "answered_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered At"
+          },
+          "answered_by": {
+            "title": "Answered By",
+            "type": "string"
+          },
+          "delivery": {
+            "title": "Delivery",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabelValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "observation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Id"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "sensor_id": {
+            "title": "Sensor Id",
+            "type": "integer"
+          },
+          "sensor_name": {
+            "title": "Sensor Name",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "severity": {
+            "description": "threat : menace ; reminder : rappel",
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "description": "pending, sent, reminded, answered, unanswered ; notified pour un rappel",
+            "title": "Status",
+            "type": "string"
+          },
+          "ts": {
+            "title": "Ts",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "sensor_id",
+          "sensor_name",
+          "ts",
+          "reason",
+          "severity",
+          "detail",
+          "message",
+          "status",
+          "delivery",
+          "observation_id",
+          "sent_at",
+          "answered_at",
+          "answered_by",
+          "resolved_at",
+          "label"
+        ],
+        "title": "AlertOut",
+        "type": "object"
+      },
+      "AlertSettings": {
+        "properties": {
+          "budget_per_day": {
+            "default": 3.0,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Budget Per Day",
+            "type": "number"
+          },
+          "min_raw_score": {
+            "default": 0.85,
+            "maximum": 0.99,
+            "minimum": 0.5,
+            "title": "Min Raw Score",
+            "type": "number"
+          },
+          "reminder_s": {
+            "default": 600,
+            "minimum": 60.0,
+            "title": "Reminder S",
+            "type": "integer"
+          },
+          "sensitivity": {
+            "default": 0.0,
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Sensitivity",
+            "type": "number"
+          },
+          "silence_after_s": {
+            "default": 10800,
+            "minimum": 1800.0,
+            "title": "Silence After S",
+            "type": "integer"
+          },
+          "tick_interval_s": {
+            "default": 300,
+            "maximum": 3600.0,
+            "minimum": 60.0,
+            "title": "Tick Interval S",
+            "type": "integer"
+          },
+          "timeout_s": {
+            "default": 3600,
+            "minimum": 300.0,
+            "title": "Timeout S",
+            "type": "integer"
+          }
+        },
+        "title": "AlertSettings",
+        "type": "object"
+      },
+      "AllCondition-Input": {
+        "description": "ET : toutes les conditions.",
+        "properties": {
+          "items": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/components/schemas/AllCondition-Input",
+                  "any": "#/components/schemas/AnyCondition-Input",
+                  "measure": "#/components/schemas/MeasureCondition",
+                  "not": "#/components/schemas/NotCondition-Input",
+                  "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
+                  "raining": "#/components/schemas/RainCondition",
+                  "state": "#/components/schemas/StateCondition",
+                  "time": "#/components/schemas/TimeCondition"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/StateCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/MeasureCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/OutdoorTempCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/RainCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/TimeCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/AllCondition-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/AnyCondition-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/NotCondition-Input"
+                }
+              ]
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "op": {
+            "const": "all",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "items"
+        ],
+        "title": "AllCondition",
+        "type": "object"
+      },
+      "AllCondition-Output": {
+        "description": "ET : toutes les conditions.",
+        "properties": {
+          "items": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/components/schemas/AllCondition-Output",
+                  "any": "#/components/schemas/AnyCondition-Output",
+                  "measure": "#/components/schemas/MeasureCondition",
+                  "not": "#/components/schemas/NotCondition-Output",
+                  "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
+                  "raining": "#/components/schemas/RainCondition",
+                  "state": "#/components/schemas/StateCondition",
+                  "time": "#/components/schemas/TimeCondition"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/StateCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/MeasureCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/OutdoorTempCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/RainCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/TimeCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/AllCondition-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/AnyCondition-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/NotCondition-Output"
+                }
+              ]
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "op": {
+            "const": "all",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "items"
+        ],
+        "title": "AllCondition",
+        "type": "object"
+      },
+      "AnswerIn": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabelValue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Absent : simple accusé de réception, sans label"
+          }
+        },
+        "title": "AnswerIn",
+        "type": "object"
+      },
+      "AnyCondition-Input": {
+        "description": "OU : au moins une des conditions.",
+        "properties": {
+          "items": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/components/schemas/AllCondition-Input",
+                  "any": "#/components/schemas/AnyCondition-Input",
+                  "measure": "#/components/schemas/MeasureCondition",
+                  "not": "#/components/schemas/NotCondition-Input",
+                  "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
+                  "raining": "#/components/schemas/RainCondition",
+                  "state": "#/components/schemas/StateCondition",
+                  "time": "#/components/schemas/TimeCondition"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/StateCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/MeasureCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/OutdoorTempCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/RainCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/TimeCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/AllCondition-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/AnyCondition-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/NotCondition-Input"
+                }
+              ]
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "op": {
+            "const": "any",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "items"
+        ],
+        "title": "AnyCondition",
+        "type": "object"
+      },
+      "AnyCondition-Output": {
+        "description": "OU : au moins une des conditions.",
+        "properties": {
+          "items": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/components/schemas/AllCondition-Output",
+                  "any": "#/components/schemas/AnyCondition-Output",
+                  "measure": "#/components/schemas/MeasureCondition",
+                  "not": "#/components/schemas/NotCondition-Output",
+                  "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
+                  "raining": "#/components/schemas/RainCondition",
+                  "state": "#/components/schemas/StateCondition",
+                  "time": "#/components/schemas/TimeCondition"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/StateCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/MeasureCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/OutdoorTempCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/RainCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/TimeCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/AllCondition-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/AnyCondition-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/NotCondition-Output"
+                }
+              ]
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "op": {
+            "const": "any",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "items"
+        ],
+        "title": "AnyCondition",
+        "type": "object"
+      },
+      "AppSettings": {
+        "properties": {
+          "alerts": {
+            "$ref": "#/components/schemas/AlertSettings"
+          },
+          "llm": {
+            "$ref": "#/components/schemas/LlmSettings"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationSettings"
+          },
+          "mlops": {
+            "$ref": "#/components/schemas/MlopsSettings"
+          },
+          "synology": {
+            "$ref": "#/components/schemas/SynologySettings"
+          },
+          "telegram": {
+            "$ref": "#/components/schemas/TelegramSettings"
+          },
+          "weather": {
+            "$ref": "#/components/schemas/WeatherSettings"
+          }
+        },
+        "title": "AppSettings",
+        "type": "object"
+      },
+      "BackfillOut": {
+        "properties": {
+          "transitions": {
+            "title": "Transitions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "transitions"
+        ],
+        "title": "BackfillOut",
+        "type": "object"
+      },
+      "Body_upload_bundle_api_v1_models_bundles_post": {
+        "properties": {
+          "archive": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Archive",
+            "type": "string"
+          }
+        },
+        "required": [
+          "archive"
+        ],
+        "title": "Body_upload_bundle_api_v1_models_bundles_post",
+        "type": "object"
+      },
+      "BundleOut": {
+        "properties": {
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "installed_at": {
+            "title": "Installed At",
+            "type": "number"
+          },
+          "members": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "self_test": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Self Test",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "installed_at",
+          "activated_at",
+          "tier",
+          "threshold",
+          "metrics",
+          "members",
+          "self_test"
+        ],
+        "title": "BundleOut",
+        "type": "object"
+      },
+      "CertificateOut": {
+        "properties": {
+          "pem": {
+            "title": "Pem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pem"
+        ],
+        "title": "CertificateOut",
+        "type": "object"
+      },
+      "ChatIn": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "user": {
+            "default": "api",
+            "title": "User",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ChatIn",
+        "type": "object"
+      },
+      "ChatOut": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ChatOut",
+        "type": "object"
+      },
+      "ConnectionReportOut": {
+        "properties": {
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "message"
+        ],
+        "title": "ConnectionReportOut",
+        "type": "object"
+      },
+      "DiscoveredOut": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "current_state": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current State"
+          },
+          "current_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Value"
+          },
+          "device_hint": {
+            "title": "Device Hint",
+            "type": "string"
+          },
+          "has_history": {
+            "title": "Has History",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_update": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Update"
+          },
+          "prop": {
+            "description": "propriété (contact, temperature…), pour l'appariement",
+            "title": "Prop",
+            "type": "string"
+          },
+          "sensor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Capteur déjà créé pour cette série, s'il existe",
+            "title": "Sensor Id"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "suggested_invert": {
+            "title": "Suggested Invert",
+            "type": "boolean"
+          },
+          "suggested_kind": {
+            "title": "Suggested Kind",
+            "type": "string"
+          },
+          "suggested_name": {
+            "title": "Suggested Name",
+            "type": "string"
+          },
+          "suggested_role": {
+            "title": "Suggested Role",
+            "type": "string"
+          },
+          "suggested_room": {
+            "title": "Suggested Room",
+            "type": "string"
+          },
+          "type_label": {
+            "title": "Type Label",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value_type": {
+            "title": "Value Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "suggested_name",
+          "suggested_room",
+          "suggested_kind",
+          "suggested_invert",
+          "current_state",
+          "last_update",
+          "stale",
+          "has_history",
+          "device_hint",
+          "prop",
+          "category",
+          "value_type",
+          "unit",
+          "type_label",
+          "suggested_role",
+          "current_value",
+          "sensor_id"
+        ],
+        "title": "DiscoveredOut",
+        "type": "object"
+      },
+      "EpisodeOut": {
+        "properties": {
+          "end_ts": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Ts"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "sensor_id": {
+            "title": "Sensor Id",
+            "type": "integer"
+          },
+          "start_ts": {
+            "title": "Start Ts",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "sensor_id",
+          "start_ts",
+          "end_ts"
+        ],
+        "title": "EpisodeOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HabitOut": {
+        "properties": {
+          "heatmap": {
+            "description": "Part du temps actif, 7 jours × 24 heures",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Heatmap",
+            "type": "array"
+          },
+          "n_episodes": {
+            "title": "N Episodes",
+            "type": "integer"
+          },
+          "sensor_id": {
+            "title": "Sensor Id",
+            "type": "integer"
+          },
+          "typical_duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical Duration S"
+          }
+        },
+        "required": [
+          "sensor_id",
+          "n_episodes",
+          "typical_duration_s",
+          "heatmap"
+        ],
+        "title": "HabitOut",
+        "type": "object"
+      },
+      "LabelIn": {
+        "properties": {
+          "client_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 8,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Identifiant d'idempotence : le même envoi rejoué renvoie le label déjà créé",
+            "title": "Client Id"
+          },
+          "observation_id": {
+            "title": "Observation Id",
+            "type": "integer"
+          },
+          "sampling_reason": {
+            "default": "",
+            "title": "Sampling Reason",
+            "type": "string"
+          },
+          "source": {
+            "default": "web",
+            "enum": [
+              "web",
+              "android"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/LabelValue"
+          }
+        },
+        "required": [
+          "observation_id",
+          "value"
+        ],
+        "title": "LabelIn",
+        "type": "object"
+      },
+      "LabelOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "observation_id": {
+            "title": "Observation Id",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "user": {
+            "title": "User",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "observation_id",
+          "value",
+          "source",
+          "user",
+          "created_at"
+        ],
+        "title": "LabelOut",
+        "type": "object"
+      },
+      "LabelValue": {
+        "enum": [
+          "normal",
+          "abnormal"
+        ],
+        "title": "LabelValue",
+        "type": "string"
+      },
+      "LlmProviderOut": {
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "example": {
+            "title": "Example",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "reachable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reachable"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "configured",
+          "reachable",
+          "models",
+          "example"
+        ],
+        "title": "LlmProviderOut",
+        "type": "object"
+      },
+      "LlmSettings": {
+        "description": "Modèles de langage des agents du chat, désignés par `fournisseur:nom`.\n\n`routes` affecte un modèle à un agent (router, alert_reply, rules, questions) ; un agent\nsans affectation utilise `default_model`. Les données d'un agent ne partent que vers le\nmodèle qui lui est affecté.",
+        "properties": {
+          "default_model": {
+            "default": "ollama:llama3.2:3b",
+            "title": "Default Model",
+            "type": "string"
+          },
+          "routes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "router",
+                "alert_reply",
+                "rules",
+                "questions"
+              ]
+            },
+            "title": "Routes",
+            "type": "object"
+          }
+        },
+        "title": "LlmSettings",
+        "type": "object"
+      },
+      "LocationSettings": {
+        "properties": {
+          "latitude": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": -90.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": -180.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "timezone": {
+            "default": "Europe/Paris",
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "title": "LocationSettings",
+        "type": "object"
+      },
+      "MeasureCondition": {
+        "description": "Valeur d'un capteur de mesure (température du réfrigérateur…).",
+        "properties": {
+          "cmp": {
+            "enum": [
+              "below",
+              "above",
+              "between",
+              "outside"
+            ],
+            "title": "Cmp",
+            "type": "string"
+          },
+          "for_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "vraie depuis au moins",
+            "title": "For S"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "borne haute pour between / outside",
+            "title": "High"
+          },
+          "op": {
+            "const": "measure",
+            "title": "Op",
+            "type": "string"
+          },
+          "sensor_id": {
+            "title": "Sensor Id",
+            "type": "integer"
+          },
+          "value": {
+            "description": "seuil ; borne basse pour between / outside",
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "op",
+          "sensor_id",
+          "cmp",
+          "value"
+        ],
+        "title": "MeasureCondition",
+        "type": "object"
+      },
+      "MessageOut": {
+        "properties": {
+          "message": {
+            "default": "",
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "title": "MessageOut",
+        "type": "object"
+      },
+      "MlopsSettings": {
+        "description": "Liens vers les interfaces du lab, affichés dans l'onglet MLOps.",
+        "properties": {
+          "mlflow_url": {
+            "default": "",
+            "title": "Mlflow Url",
+            "type": "string"
+          },
+          "prefect_url": {
+            "default": "",
+            "title": "Prefect Url",
+            "type": "string"
+          }
+        },
+        "title": "MlopsSettings",
+        "type": "object"
+      },
+      "MlopsStatusOut": {
+        "properties": {
+          "builtin_active": {
+            "title": "Builtin Active",
+            "type": "boolean"
+          },
+          "bundles": {
+            "items": {
+              "$ref": "#/components/schemas/BundleOut"
+            },
+            "title": "Bundles",
+            "type": "array"
+          },
+          "hmac_configured": {
+            "title": "Hmac Configured",
+            "type": "boolean"
+          },
+          "lab_last_seen": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab Last Seen"
+          },
+          "reports": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Reports",
+            "type": "array"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "shadow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShadowComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "bundles",
+          "builtin_active",
+          "reports",
+          "requested_at",
+          "lab_last_seen",
+          "hmac_configured",
+          "shadow"
+        ],
+        "title": "MlopsStatusOut",
+        "type": "object"
+      },
+      "ModeIn": {
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "scope_all": {
+            "default": true,
+            "title": "Scope All",
+            "type": "boolean"
+          },
+          "sensor_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Sensor Ids",
+            "type": "array"
+          },
+          "type": {
+            "default": "armed",
+            "enum": [
+              "armed",
+              "muted"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ModeIn",
+        "type": "object"
+      },
+      "ModeOut": {
+        "properties": {
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scope_all": {
+            "title": "Scope All",
+            "type": "boolean"
+          },
+          "sensor_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Sensor Ids",
+            "type": "array"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "scope_all",
+          "sensor_ids",
+          "active",
+          "activated_at",
+          "expires_at"
+        ],
+        "title": "ModeOut",
+        "type": "object"
+      },
+      "ModelOut": {
+        "properties": {
+          "alert_precision": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Part des alertes ML répondues qui ont été jugées anormales",
+            "title": "Alert Precision"
+          },
+          "alerts_answered": {
+            "title": "Alerts Answered",
+            "type": "integer"
+          },
+          "budget_per_day": {
+            "title": "Budget Per Day",
+            "type": "number"
+          },
+          "fitted_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitted At"
+          },
+          "labels_abnormal": {
+            "title": "Labels Abnormal",
+            "type": "integer"
+          },
+          "labels_normal": {
+            "title": "Labels Normal",
+            "type": "integer"
+          },
+          "n_calibration": {
+            "title": "N Calibration",
+            "type": "integer"
+          },
+          "n_episodes": {
+            "title": "N Episodes",
+            "type": "integer"
+          },
+          "raw_threshold": {
+            "title": "Raw Threshold",
+            "type": "number"
+          },
+          "replay_alerts_per_day": {
+            "title": "Replay Alerts Per Day",
+            "type": "number"
+          },
+          "schema_hash": {
+            "title": "Schema Hash",
+            "type": "string"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "span_days": {
+            "title": "Span Days",
+            "type": "number"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "tier": {
+            "description": "Palier de l'ensemble (0 = habitudes seules)",
+            "title": "Tier",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "tier",
+          "schema_version",
+          "schema_hash",
+          "fitted_at",
+          "n_episodes",
+          "span_days",
+          "n_calibration",
+          "threshold",
+          "raw_threshold",
+          "replay_alerts_per_day",
+          "budget_per_day",
+          "labels_normal",
+          "labels_abnormal",
+          "alerts_answered",
+          "alert_precision"
+        ],
+        "title": "ModelOut",
+        "type": "object"
+      },
+      "NotCondition-Input": {
+        "description": "NON.",
+        "properties": {
+          "item": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/components/schemas/AllCondition-Input",
+                "any": "#/components/schemas/AnyCondition-Input",
+                "measure": "#/components/schemas/MeasureCondition",
+                "not": "#/components/schemas/NotCondition-Input",
+                "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
+                "raining": "#/components/schemas/RainCondition",
+                "state": "#/components/schemas/StateCondition",
+                "time": "#/components/schemas/TimeCondition"
+              },
+              "propertyName": "op"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StateCondition"
+              },
+              {
+                "$ref": "#/components/schemas/MeasureCondition"
+              },
+              {
+                "$ref": "#/components/schemas/OutdoorTempCondition"
+              },
+              {
+                "$ref": "#/components/schemas/RainCondition"
+              },
+              {
+                "$ref": "#/components/schemas/TimeCondition"
+              },
+              {
+                "$ref": "#/components/schemas/AllCondition-Input"
+              },
+              {
+                "$ref": "#/components/schemas/AnyCondition-Input"
+              },
+              {
+                "$ref": "#/components/schemas/NotCondition-Input"
+              }
+            ],
+            "title": "Item"
+          },
+          "op": {
+            "const": "not",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "item"
+        ],
+        "title": "NotCondition",
+        "type": "object"
+      },
+      "NotCondition-Output": {
+        "description": "NON.",
+        "properties": {
+          "item": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/components/schemas/AllCondition-Output",
+                "any": "#/components/schemas/AnyCondition-Output",
+                "measure": "#/components/schemas/MeasureCondition",
+                "not": "#/components/schemas/NotCondition-Output",
+                "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
+                "raining": "#/components/schemas/RainCondition",
+                "state": "#/components/schemas/StateCondition",
+                "time": "#/components/schemas/TimeCondition"
+              },
+              "propertyName": "op"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StateCondition"
+              },
+              {
+                "$ref": "#/components/schemas/MeasureCondition"
+              },
+              {
+                "$ref": "#/components/schemas/OutdoorTempCondition"
+              },
+              {
+                "$ref": "#/components/schemas/RainCondition"
+              },
+              {
+                "$ref": "#/components/schemas/TimeCondition"
+              },
+              {
+                "$ref": "#/components/schemas/AllCondition-Output"
+              },
+              {
+                "$ref": "#/components/schemas/AnyCondition-Output"
+              },
+              {
+                "$ref": "#/components/schemas/NotCondition-Output"
+              }
+            ],
+            "title": "Item"
+          },
+          "op": {
+            "const": "not",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "item"
+        ],
+        "title": "NotCondition",
+        "type": "object"
+      },
+      "ObservationOut": {
+        "properties": {
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decision": {
+            "title": "Decision",
+            "type": "boolean"
+          },
+          "episode_end": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Episode End"
+          },
+          "episode_id": {
+            "title": "Episode Id",
+            "type": "integer"
+          },
+          "episode_start": {
+            "title": "Episode Start",
+            "type": "number"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabelValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outdoor_temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outdoor Temp C"
+          },
+          "sampling_reason": {
+            "default": "",
+            "title": "Sampling Reason",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "sensor_id": {
+            "title": "Sensor Id",
+            "type": "integer"
+          },
+          "sensor_kind": {
+            "title": "Sensor Kind",
+            "type": "string"
+          },
+          "sensor_name": {
+            "title": "Sensor Name",
+            "type": "string"
+          },
+          "sensor_room": {
+            "default": "",
+            "title": "Sensor Room",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "ts": {
+            "title": "Ts",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "sensor_id",
+          "sensor_name",
+          "sensor_kind",
+          "episode_id",
+          "episode_start",
+          "episode_end",
+          "ts",
+          "kind",
+          "score",
+          "threshold",
+          "decision",
+          "decided_by",
+          "explanation",
+          "outdoor_temp_c",
+          "label"
+        ],
+        "title": "ObservationOut",
+        "type": "object"
+      },
+      "OutdoorTempCondition": {
+        "properties": {
+          "cmp": {
+            "enum": [
+              "below",
+              "above"
+            ],
+            "title": "Cmp",
+            "type": "string"
+          },
+          "op": {
+            "const": "outdoor_temp",
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "op",
+          "cmp",
+          "value"
+        ],
+        "title": "OutdoorTempCondition",
+        "type": "object"
+      },
+      "RainCondition": {
+        "properties": {
+          "op": {
+            "const": "raining",
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "default": true,
+            "title": "Value",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "RainCondition",
+        "type": "object"
+      },
+      "RuleIn": {
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/RuleSpec-Input",
+            "description": "Format v2 ; une règle v1 est convertie"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "definition"
+        ],
+        "title": "RuleIn",
+        "type": "object"
+      },
+      "RuleOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "number"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/RuleSpec-Output"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_fired_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Fired At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "definition",
+          "enabled",
+          "description",
+          "created_by",
+          "created_at",
+          "last_fired_at"
+        ],
+        "title": "RuleOut",
+        "type": "object"
+      },
+      "RuleSpec-Input": {
+        "description": "Règle v2. Un dictionnaire au format v1 est converti à la validation.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "vérifiée une fois à cette heure ; vide = dès que vraie",
+            "title": "At"
+          },
+          "days": {
+            "description": "0 = lundi",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "repeat": {
+            "default": "daily",
+            "description": "once : désactivée après le premier déclenchement",
+            "enum": [
+              "once",
+              "daily"
+            ],
+            "title": "Repeat",
+            "type": "string"
+          },
+          "severity": {
+            "default": "threat",
+            "description": "threat : menace, relancée ; reminder : simple rappel",
+            "enum": [
+              "threat",
+              "reminder"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "version": {
+            "const": 2,
+            "default": 2,
+            "title": "Version",
+            "type": "integer"
+          },
+          "when": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/components/schemas/AllCondition-Input",
+                "any": "#/components/schemas/AnyCondition-Input",
+                "measure": "#/components/schemas/MeasureCondition",
+                "not": "#/components/schemas/NotCondition-Input",
+                "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
+                "raining": "#/components/schemas/RainCondition",
+                "state": "#/components/schemas/StateCondition",
+                "time": "#/components/schemas/TimeCondition"
+              },
+              "propertyName": "op"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StateCondition"
+              },
+              {
+                "$ref": "#/components/schemas/MeasureCondition"
+              },
+              {
+                "$ref": "#/components/schemas/OutdoorTempCondition"
+              },
+              {
+                "$ref": "#/components/schemas/RainCondition"
+              },
+              {
+                "$ref": "#/components/schemas/TimeCondition"
+              },
+              {
+                "$ref": "#/components/schemas/AllCondition-Input"
+              },
+              {
+                "$ref": "#/components/schemas/AnyCondition-Input"
+              },
+              {
+                "$ref": "#/components/schemas/NotCondition-Input"
+              }
+            ],
+            "title": "When"
+          }
+        },
+        "required": [
+          "when"
+        ],
+        "title": "RuleSpec",
+        "type": "object"
+      },
+      "RuleSpec-Output": {
+        "description": "Règle v2. Un dictionnaire au format v1 est converti à la validation.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "vérifiée une fois à cette heure ; vide = dès que vraie",
+            "title": "At"
+          },
+          "days": {
+            "description": "0 = lundi",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "repeat": {
+            "default": "daily",
+            "description": "once : désactivée après le premier déclenchement",
+            "enum": [
+              "once",
+              "daily"
+            ],
+            "title": "Repeat",
+            "type": "string"
+          },
+          "severity": {
+            "default": "threat",
+            "description": "threat : menace, relancée ; reminder : simple rappel",
+            "enum": [
+              "threat",
+              "reminder"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "version": {
+            "const": 2,
+            "default": 2,
+            "title": "Version",
+            "type": "integer"
+          },
+          "when": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/components/schemas/AllCondition-Output",
+                "any": "#/components/schemas/AnyCondition-Output",
+                "measure": "#/components/schemas/MeasureCondition",
+                "not": "#/components/schemas/NotCondition-Output",
+                "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
+                "raining": "#/components/schemas/RainCondition",
+                "state": "#/components/schemas/StateCondition",
+                "time": "#/components/schemas/TimeCondition"
+              },
+              "propertyName": "op"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StateCondition"
+              },
+              {
+                "$ref": "#/components/schemas/MeasureCondition"
+              },
+              {
+                "$ref": "#/components/schemas/OutdoorTempCondition"
+              },
+              {
+                "$ref": "#/components/schemas/RainCondition"
+              },
+              {
+                "$ref": "#/components/schemas/TimeCondition"
+              },
+              {
+                "$ref": "#/components/schemas/AllCondition-Output"
+              },
+              {
+                "$ref": "#/components/schemas/AnyCondition-Output"
+              },
+              {
+                "$ref": "#/components/schemas/NotCondition-Output"
+              }
+            ],
+            "title": "When"
+          }
+        },
+        "required": [
+          "when"
+        ],
+        "title": "RuleSpec",
+        "type": "object"
+      },
+      "SensorIn": {
+        "properties": {
+          "backfill_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backfill Key"
+          },
+          "backfill_source_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backfill Source Id"
+          },
+          "category": {
+            "default": "other",
+            "description": "security : règle de menace créée, hors modèle et modes",
+            "enum": [
+              "opening",
+              "presence",
+              "security",
+              "light",
+              "environment",
+              "energy",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "debounce_s": {
+            "default": 2.0,
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Debounce S",
+            "type": "number"
+          },
+          "description": {
+            "default": "",
+            "description": "lue par les agents du chat",
+            "maxLength": 500,
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "external_key": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "External Key",
+            "type": "string"
+          },
+          "invert": {
+            "default": false,
+            "title": "Invert",
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SensorKind",
+            "default": "other"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SensorRole",
+            "default": "target"
+          },
+          "room": {
+            "default": "",
+            "title": "Room",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "integer"
+          },
+          "unit": {
+            "default": "",
+            "maxLength": 16,
+            "title": "Unit",
+            "type": "string"
+          },
+          "value_map": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueMapIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value_type": {
+            "default": "binary",
+            "description": "numeric : mesure continue, pour les règles seulement",
+            "enum": [
+              "binary",
+              "numeric"
+            ],
+            "title": "Value Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "external_key",
+          "name"
+        ],
+        "title": "SensorIn",
+        "type": "object"
+      },
+      "SensorKind": {
+        "enum": [
+          "door_exterior",
+          "door_interior",
+          "window",
+          "motion",
+          "other"
+        ],
+        "title": "SensorKind",
+        "type": "string"
+      },
+      "SensorOut": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "debounce_s": {
+            "title": "Debounce S",
+            "type": "number"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "episode_count": {
+            "default": 0,
+            "title": "Episode Count",
+            "type": "integer"
+          },
+          "external_key": {
+            "title": "External Key",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "invert": {
+            "title": "Invert",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seen_ts": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen Ts"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "room": {
+            "title": "Room",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "integer"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "state_label": {
+            "default": "",
+            "description": "état lisible ; pour une mesure, sa valeur",
+            "title": "State Label",
+            "type": "string"
+          },
+          "state_since": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Since"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "value_map": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueMapIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value_ts": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Ts"
+          },
+          "value_type": {
+            "title": "Value Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "external_key",
+          "name",
+          "room",
+          "kind",
+          "role",
+          "invert",
+          "debounce_s",
+          "enabled",
+          "state",
+          "state_since",
+          "last_seen_ts",
+          "value_type",
+          "category",
+          "unit",
+          "description",
+          "value_map",
+          "value",
+          "value_ts"
+        ],
+        "title": "SensorOut",
+        "type": "object"
+      },
+      "SensorPatch": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "opening",
+                  "presence",
+                  "security",
+                  "light",
+                  "environment",
+                  "energy",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "debounce_s": {
+            "anyOf": [
+              {
+                "maximum": 60.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debounce S"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "invert": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invert"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SensorKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SensorRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "room": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "title": "SensorPatch",
+        "type": "object"
+      },
+      "SensorRole": {
+        "description": "`target` : capteur surveillé ; `context` : simple contexte pour les autres.",
+        "enum": [
+          "target",
+          "context",
+          "both"
+        ],
+        "title": "SensorRole",
+        "type": "string"
+      },
+      "SettingsOut": {
+        "properties": {
+          "alerts": {
+            "$ref": "#/components/schemas/AlertSettings"
+          },
+          "llm": {
+            "$ref": "#/components/schemas/LlmSettings"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationSettings"
+          },
+          "mlops": {
+            "$ref": "#/components/schemas/MlopsSettings"
+          },
+          "synology": {
+            "$ref": "#/components/schemas/SynologySettings"
+          },
+          "telegram": {
+            "$ref": "#/components/schemas/TelegramSettings"
+          },
+          "weather": {
+            "$ref": "#/components/schemas/WeatherSettings"
+          }
+        },
+        "title": "SettingsOut",
+        "type": "object"
+      },
+      "ShadowComparison": {
+        "properties": {
+          "active_alerts": {
+            "description": "Épisodes signalés par le modèle actif",
+            "title": "Active Alerts",
+            "type": "integer"
+          },
+          "both": {
+            "title": "Both",
+            "type": "integer"
+          },
+          "episodes": {
+            "title": "Episodes",
+            "type": "integer"
+          },
+          "observations": {
+            "title": "Observations",
+            "type": "integer"
+          },
+          "shadow_alerts": {
+            "description": "Épisodes que le challenger aurait signalés",
+            "title": "Shadow Alerts",
+            "type": "integer"
+          },
+          "shadow_alerts_labelled_abnormal": {
+            "title": "Shadow Alerts Labelled Abnormal",
+            "type": "integer"
+          },
+          "shadow_alerts_labelled_normal": {
+            "title": "Shadow Alerts Labelled Normal",
+            "type": "integer"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "since",
+          "observations",
+          "episodes",
+          "active_alerts",
+          "shadow_alerts",
+          "both",
+          "shadow_alerts_labelled_abnormal",
+          "shadow_alerts_labelled_normal"
+        ],
+        "title": "ShadowComparison",
+        "type": "object"
+      },
+      "SourceIn": {
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "description": "Configuration typée par son champ `type`",
+            "title": "Config",
+            "type": "object"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "config"
+        ],
+        "title": "SourceIn",
+        "type": "object"
+      },
+      "SourceOut": {
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "title": "Config",
+            "type": "object"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sensor_count": {
+            "title": "Sensor Count",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SourceStatusOut"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "name",
+          "enabled",
+          "config",
+          "status",
+          "sensor_count"
+        ],
+        "title": "SourceOut",
+        "type": "object"
+      },
+      "SourceStatusOut": {
+        "properties": {
+          "last_seen": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ok"
+          }
+        },
+        "required": [
+          "ok",
+          "message",
+          "last_seen"
+        ],
+        "title": "SourceStatusOut",
+        "type": "object"
+      },
+      "StateCondition": {
+        "description": "État d'un ou plusieurs capteurs binaires.",
+        "properties": {
+          "for_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "dans cet état depuis au moins",
+            "title": "For S"
+          },
+          "op": {
+            "const": "state",
+            "title": "Op",
+            "type": "string"
+          },
+          "quantifier": {
+            "default": "any",
+            "description": "any : au moins un capteur ; all : tous",
+            "enum": [
+              "any",
+              "all"
+            ],
+            "title": "Quantifier",
+            "type": "string"
+          },
+          "sensor_ids": {
+            "description": "vide = tous les capteurs surveillés",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Sensor Ids",
+            "type": "array"
+          },
+          "state": {
+            "default": 1,
+            "description": "1 = ouvert / actif, 0 = fermé / inactif",
+            "enum": [
+              0,
+              1
+            ],
+            "title": "State",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "StateCondition",
+        "type": "object"
+      },
+      "StateOut": {
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "modes": {
+            "items": {
+              "$ref": "#/components/schemas/ModeOut"
+            },
+            "title": "Modes",
+            "type": "array"
+          },
+          "now": {
+            "title": "Now",
+            "type": "number"
+          },
+          "pending_alerts": {
+            "title": "Pending Alerts",
+            "type": "integer"
+          },
+          "sensors": {
+            "items": {
+              "$ref": "#/components/schemas/SensorOut"
+            },
+            "title": "Sensors",
+            "type": "array"
+          },
+          "triage_count": {
+            "title": "Triage Count",
+            "type": "integer"
+          },
+          "weather": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeatherOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "now",
+          "sensors",
+          "modes",
+          "weather",
+          "pending_alerts",
+          "triage_count",
+          "configured"
+        ],
+        "title": "StateOut",
+        "type": "object"
+      },
+      "SynologySettings": {
+        "properties": {
+          "ca_cert_pem": {
+            "default": "",
+            "title": "Ca Cert Pem",
+            "type": "string"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "incoming_url": {
+            "default": "",
+            "title": "Incoming Url",
+            "type": "string"
+          },
+          "outgoing_tokens": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Outgoing Tokens",
+            "type": "array"
+          },
+          "verify_tls": {
+            "default": true,
+            "title": "Verify Tls",
+            "type": "boolean"
+          }
+        },
+        "title": "SynologySettings",
+        "type": "object"
+      },
+      "TelegramChatOut": {
+        "properties": {
+          "chat_id": {
+            "title": "Chat Id",
+            "type": "integer"
+          },
+          "seen_at": {
+            "title": "Seen At",
+            "type": "number"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chat_id",
+          "title",
+          "seen_at"
+        ],
+        "title": "TelegramChatOut",
+        "type": "object"
+      },
+      "TelegramSettings": {
+        "description": "Bot Telegram. Les messages passent par les serveurs de Telegram : désactivé par défaut.",
+        "properties": {
+          "bot_token": {
+            "default": "",
+            "title": "Bot Token",
+            "type": "string"
+          },
+          "chat_ids": {
+            "description": "Discussions autorisées",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Chat Ids",
+            "type": "array"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "title": "TelegramSettings",
+        "type": "object"
+      },
+      "TelegramStatusOut": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ok"
+          },
+          "pending_chats": {
+            "description": "Discussions qui ont écrit au bot sans être autorisées",
+            "items": {
+              "$ref": "#/components/schemas/TelegramChatOut"
+            },
+            "title": "Pending Chats",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "message",
+          "pending_chats"
+        ],
+        "title": "TelegramStatusOut",
+        "type": "object"
+      },
+      "TimeCondition": {
+        "description": "Plage horaire locale ; peut enjamber minuit.",
+        "properties": {
+          "end": {
+            "format": "time",
+            "title": "End",
+            "type": "string"
+          },
+          "op": {
+            "const": "time",
+            "title": "Op",
+            "type": "string"
+          },
+          "start": {
+            "format": "time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "start",
+          "end"
+        ],
+        "title": "TimeCondition",
+        "type": "object"
+      },
+      "TokenCreated": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "token": {
+            "description": "Affiché une seule fois",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "scopes",
+          "created_at",
+          "last_used_at",
+          "token"
+        ],
+        "title": "TokenCreated",
+        "type": "object"
+      },
+      "TokenIn": {
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "enum": [
+                "admin",
+                "app",
+                "lab",
+                "agents"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Scopes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "scopes"
+        ],
+        "title": "TokenIn",
+        "type": "object"
+      },
+      "TokenOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "scopes",
+          "created_at",
+          "last_used_at"
+        ],
+        "title": "TokenOut",
+        "type": "object"
+      },
+      "TrainingStateOut": {
+        "properties": {
+          "active_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Version"
+          },
+          "labels": {
+            "title": "Labels",
+            "type": "integer"
+          },
+          "last_label_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Label At"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "sensors_changed_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensors Changed At"
+          },
+          "shadow_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shadow Version"
+          }
+        },
+        "required": [
+          "labels",
+          "last_label_at",
+          "requested_at",
+          "sensors_changed_at",
+          "active_version",
+          "shadow_version"
+        ],
+        "title": "TrainingStateOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "ValueMapIn": {
+        "description": "Conversion en 0/1 d'un capteur binaire au paramétrage manuel.",
+        "properties": {
+          "above": {
+            "default": true,
+            "description": "faux : 1 en dessous du seuil",
+            "title": "Above",
+            "type": "boolean"
+          },
+          "false_values": {
+            "description": "valeurs qui valent 0",
+            "items": {
+              "type": "string"
+            },
+            "title": "False Values",
+            "type": "array"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "mesure : 1 au-delà du seuil",
+            "title": "Threshold"
+          },
+          "true_values": {
+            "description": "valeurs qui valent 1",
+            "items": {
+              "type": "string"
+            },
+            "title": "True Values",
+            "type": "array"
+          }
+        },
+        "title": "ValueMapIn",
+        "type": "object"
+      },
+      "WeatherOut": {
+        "properties": {
+          "humidity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humidity"
+          },
+          "raining": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raining"
+          },
+          "temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp C"
+          },
+          "ts": {
+            "title": "Ts",
+            "type": "number"
+          },
+          "wind_speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Speed"
+          }
+        },
+        "required": [
+          "ts",
+          "temp_c",
+          "humidity",
+          "wind_speed",
+          "raining"
+        ],
+        "title": "WeatherOut",
+        "type": "object"
+      },
+      "WeatherSettings": {
+        "description": "`open_meteo` : appel direct par coordonnées ; `source` : séries d'une source existante.",
+        "properties": {
+          "humidity_key": {
+            "default": "weather_humidity",
+            "title": "Humidity Key",
+            "type": "string"
+          },
+          "mode": {
+            "default": "none",
+            "enum": [
+              "none",
+              "open_meteo",
+              "source"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "sky_key": {
+            "default": "weather_sky",
+            "title": "Sky Key",
+            "type": "string"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "temperature_key": {
+            "default": "weather_temperature",
+            "title": "Temperature Key",
+            "type": "string"
+          },
+          "wind_speed_key": {
+            "default": "weather_wind_speed",
+            "title": "Wind Speed Key",
+            "type": "string"
+          }
+        },
+        "title": "WeatherSettings",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Détection d'évènements anormaux sur capteurs binaires.",
+    "title": "homeOS vigie — edge",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/agents/status": {
+      "get": {
+        "description": "État du service d'agents et des fournisseurs de modèles qu'il peut joindre.",
+        "operationId": "agents_status_api_v1_agents_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentsStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Agents Status"
+      }
+    },
+    "/api/v1/alerts": {
+      "get": {
+        "operationId": "list_alerts_api_v1_alerts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "open_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Open Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AlertOut"
+                  },
+                  "title": "Response List Alerts Api V1 Alerts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Alerts"
+      }
+    },
+    "/api/v1/alerts/{alert_id}/answer": {
+      "post": {
+        "operationId": "answer_alert_api_v1_alerts__alert_id__answer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "title": "Alert Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Alert"
+      }
+    },
+    "/api/v1/chat/messages": {
+      "post": {
+        "description": "Connecteur générique : un message en JSON, la réponse en retour.",
+        "operationId": "chat_message_api_v1_chat_messages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat Message"
+      }
+    },
+    "/api/v1/chat/synology/webhook": {
+      "post": {
+        "description": "Appelé par Synology Chat (webhook sortant ou bot). Authentifié par le jeton du formulaire.",
+        "operationId": "synology_webhook_api_v1_chat_synology_webhook_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Synology Webhook Api V1 Chat Synology Webhook Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Synology Webhook"
+      }
+    },
+    "/api/v1/episodes": {
+      "get": {
+        "operationId": "list_episodes_api_v1_episodes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sensor_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sensor Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "default": 0.0,
+              "title": "Since",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 2000,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EpisodeOut"
+                  },
+                  "title": "Response List Episodes Api V1 Episodes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Episodes"
+      }
+    },
+    "/api/v1/export/dataset": {
+      "get": {
+        "description": "Instantané des données d'apprentissage. Format provisoire, figé avec le lab (jalon M4).",
+        "operationId": "export_dataset_api_v1_export_dataset_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "default": 0.0,
+              "title": "Since",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Export Dataset Api V1 Export Dataset Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Dataset"
+      }
+    },
+    "/api/v1/labels": {
+      "post": {
+        "operationId": "add_label_api_v1_labels_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Label"
+      }
+    },
+    "/api/v1/mlops/reports": {
+      "post": {
+        "description": "Rapport du lab (entraînement ou dérive), gardé pour l'onglet MLOps.",
+        "operationId": "post_report_api_v1_mlops_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Report",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Report"
+      }
+    },
+    "/api/v1/mlops/status": {
+      "get": {
+        "operationId": "mlops_status_api_v1_mlops_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MlopsStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mlops Status"
+      }
+    },
+    "/api/v1/mlops/training-request": {
+      "post": {
+        "description": "Demande un entraînement : le lab la verra à son prochain passage.",
+        "operationId": "request_training_api_v1_mlops_training_request_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "number"
+                  },
+                  "title": "Response Request Training Api V1 Mlops Training Request Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Request Training"
+      }
+    },
+    "/api/v1/mlops/training-state": {
+      "get": {
+        "description": "Ce dont le lab a besoin pour décider de réentraîner.",
+        "operationId": "training_state_api_v1_mlops_training_state_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Training State"
+      }
+    },
+    "/api/v1/models/builtin": {
+      "post": {
+        "description": "Retour au modèle intégré (profil d'habitudes).",
+        "operationId": "use_builtin_api_v1_models_builtin_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Use Builtin"
+      }
+    },
+    "/api/v1/models/bundles": {
+      "get": {
+        "operationId": "list_bundles_api_v1_models_bundles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BundleOut"
+                  },
+                  "title": "Response List Bundles Api V1 Models Bundles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Bundles"
+      },
+      "post": {
+        "description": "Reçoit un bundle du lab : `active` (champion) ou `shadow` (challenger).",
+        "operationId": "upload_bundle_api_v1_models_bundles_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "shadow",
+              "pattern": "^(active|shadow)$",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Vigie-Signature",
+            "required": true,
+            "schema": {
+              "title": "X-Vigie-Signature",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_bundle_api_v1_models_bundles_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Bundle"
+      }
+    },
+    "/api/v1/models/bundles/{version}/activate": {
+      "post": {
+        "description": "Promeut un challenger, ou revient à un bundle archivé.",
+        "operationId": "activate_bundle_api_v1_models_bundles__version__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activate Bundle"
+      }
+    },
+    "/api/v1/models/current": {
+      "get": {
+        "operationId": "current_model_api_v1_models_current_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Current Model"
+      }
+    },
+    "/api/v1/models/habits/{sensor_id}": {
+      "get": {
+        "operationId": "sensor_habit_api_v1_models_habits__sensor_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sensor_id",
+            "required": true,
+            "schema": {
+              "title": "Sensor Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sensor Habit"
+      }
+    },
+    "/api/v1/models/refit": {
+      "post": {
+        "operationId": "refit_model_api_v1_models_refit_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Refit Model"
+      }
+    },
+    "/api/v1/models/shadow": {
+      "delete": {
+        "operationId": "drop_shadow_api_v1_models_shadow_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Drop Shadow"
+      }
+    },
+    "/api/v1/modes": {
+      "get": {
+        "operationId": "list_modes_api_v1_modes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModeOut"
+                  },
+                  "title": "Response List Modes Api V1 Modes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Modes"
+      },
+      "post": {
+        "operationId": "create_mode_api_v1_modes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Mode"
+      }
+    },
+    "/api/v1/modes/{mode_id}": {
+      "delete": {
+        "operationId": "delete_mode_api_v1_modes__mode_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mode_id",
+            "required": true,
+            "schema": {
+              "title": "Mode Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Mode"
+      },
+      "put": {
+        "operationId": "update_mode_api_v1_modes__mode_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mode_id",
+            "required": true,
+            "schema": {
+              "title": "Mode Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Mode"
+      }
+    },
+    "/api/v1/modes/{mode_id}/activate": {
+      "post": {
+        "operationId": "activate_mode_api_v1_modes__mode_id__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mode_id",
+            "required": true,
+            "schema": {
+              "title": "Mode Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activate Mode"
+      }
+    },
+    "/api/v1/modes/{mode_id}/deactivate": {
+      "post": {
+        "operationId": "deactivate_mode_api_v1_modes__mode_id__deactivate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mode_id",
+            "required": true,
+            "schema": {
+              "title": "Mode Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Deactivate Mode"
+      }
+    },
+    "/api/v1/observations": {
+      "get": {
+        "operationId": "list_observations_api_v1_observations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sensor_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sensor Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "labelled",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Labelled"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ObservationOut"
+                  },
+                  "title": "Response List Observations Api V1 Observations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Observations"
+      }
+    },
+    "/api/v1/rules": {
+      "get": {
+        "operationId": "list_rules_api_v1_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleOut"
+                  },
+                  "title": "Response List Rules Api V1 Rules Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Rules"
+      },
+      "post": {
+        "operationId": "create_rule_api_v1_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Rule"
+      }
+    },
+    "/api/v1/rules/describe": {
+      "post": {
+        "description": "Reformulation française d'une règle, sans l'enregistrer (aperçu de l'éditeur).",
+        "operationId": "describe_rule_preview_api_v1_rules_describe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Describe Rule Preview"
+      }
+    },
+    "/api/v1/rules/{rule_id}": {
+      "delete": {
+        "operationId": "delete_rule_api_v1_rules__rule_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "title": "Rule Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Rule"
+      },
+      "put": {
+        "operationId": "update_rule_api_v1_rules__rule_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "title": "Rule Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Rule"
+      }
+    },
+    "/api/v1/sensors": {
+      "get": {
+        "operationId": "list_sensors_api_v1_sensors_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SensorOut"
+                  },
+                  "title": "Response List Sensors Api V1 Sensors Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Sensors"
+      },
+      "post": {
+        "operationId": "create_sensor_api_v1_sensors_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Sensor"
+      }
+    },
+    "/api/v1/sensors/{sensor_id}": {
+      "delete": {
+        "description": "Supprime le capteur et son historique dans `vigie.db`. La source n'est pas touchée.",
+        "operationId": "delete_sensor_api_v1_sensors__sensor_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sensor_id",
+            "required": true,
+            "schema": {
+              "title": "Sensor Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Sensor"
+      },
+      "patch": {
+        "operationId": "update_sensor_api_v1_sensors__sensor_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sensor_id",
+            "required": true,
+            "schema": {
+              "title": "Sensor Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Sensor"
+      }
+    },
+    "/api/v1/sensors/{sensor_id}/backfill": {
+      "post": {
+        "description": "Importe l'historique disponible. Réservé à un capteur qui n'a encore aucun évènement.",
+        "operationId": "backfill_api_v1_sensors__sensor_id__backfill_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sensor_id",
+            "required": true,
+            "schema": {
+              "title": "Sensor Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackfillOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Backfill"
+      }
+    },
+    "/api/v1/settings": {
+      "get": {
+        "operationId": "get_app_settings_api_v1_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get App Settings"
+      },
+      "put": {
+        "operationId": "put_app_settings_api_v1_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put App Settings"
+      }
+    },
+    "/api/v1/settings/synology/certificate": {
+      "post": {
+        "description": "Lit le certificat présenté par le NAS, à vérifier puis épingler.",
+        "operationId": "synology_certificate_api_v1_settings_synology_certificate_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Synology Certificate"
+      }
+    },
+    "/api/v1/settings/synology/test": {
+      "post": {
+        "operationId": "test_synology_api_v1_settings_synology_test_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Test Synology"
+      }
+    },
+    "/api/v1/settings/telegram": {
+      "get": {
+        "description": "État du bot, et discussions qui lui ont écrit sans être autorisées.",
+        "operationId": "telegram_status_api_v1_settings_telegram_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Telegram Status"
+      }
+    },
+    "/api/v1/settings/telegram/test": {
+      "post": {
+        "operationId": "test_telegram_api_v1_settings_telegram_test_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Test Telegram"
+      }
+    },
+    "/api/v1/sources": {
+      "get": {
+        "operationId": "list_sources_api_v1_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceOut"
+                  },
+                  "title": "Response List Sources Api V1 Sources Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Sources"
+      },
+      "post": {
+        "operationId": "create_source_api_v1_sources_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Source"
+      }
+    },
+    "/api/v1/sources/test": {
+      "post": {
+        "description": "Teste une configuration avant de l'enregistrer.",
+        "operationId": "test_config_api_v1_sources_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Test Config"
+      }
+    },
+    "/api/v1/sources/{source_id}": {
+      "delete": {
+        "operationId": "delete_source_api_v1_sources__source_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Source"
+      },
+      "patch": {
+        "operationId": "update_source_api_v1_sources__source_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Source"
+      }
+    },
+    "/api/v1/sources/{source_id}/discover": {
+      "get": {
+        "description": "Séries binaires que la source propose, avec des valeurs suggérées modifiables.",
+        "operationId": "discover_api_v1_sources__source_id__discover_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DiscoveredOut"
+                  },
+                  "title": "Response Discover Api V1 Sources  Source Id  Discover Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discover"
+      }
+    },
+    "/api/v1/sources/{source_id}/series": {
+      "get": {
+        "description": "Noms de séries d'une source à historique (pour choisir les clés météo).",
+        "operationId": "list_series_api_v1_sources__source_id__series_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "prefix",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Prefix",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response List Series Api V1 Sources  Source Id  Series Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Series"
+      }
+    },
+    "/api/v1/sources/{source_id}/test": {
+      "post": {
+        "operationId": "test_source_api_v1_sources__source_id__test_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Test Source"
+      }
+    },
+    "/api/v1/state": {
+      "get": {
+        "operationId": "get_state_api_v1_state_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get State"
+      }
+    },
+    "/api/v1/stream": {
+      "get": {
+        "description": "Flux SSE : changements d'état, alertes, modes. Un battement toutes les 15 s.",
+        "operationId": "stream_api_v1_stream_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stream"
+      }
+    },
+    "/api/v1/tokens": {
+      "get": {
+        "operationId": "list_tokens_api_v1_tokens_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TokenOut"
+                  },
+                  "title": "Response List Tokens Api V1 Tokens Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Tokens"
+      },
+      "post": {
+        "operationId": "create_api_token_api_v1_tokens_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Api Token"
+      }
+    },
+    "/api/v1/tokens/{token_id}": {
+      "delete": {
+        "operationId": "delete_token_api_v1_tokens__token_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "title": "Token Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Token"
+      }
+    },
+    "/api/v1/triage/next": {
+      "get": {
+        "description": "File de classification : alertes sans réponse d'abord, puis un mélange\nincertain / score élevé / hasard. Le motif de sélection accompagne chaque carte :\nil servira à corriger le biais de sélection à l'évaluation.",
+        "operationId": "triage_next_api_v1_triage_next_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ObservationOut"
+                  },
+                  "title": "Response Triage Next Api V1 Triage Next Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Triage Next"
+      }
+    }
+  }
+}

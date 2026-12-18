@@ -1,0 +1,34 @@
+# Données du logement et secrets : jamais versionnés.
+# Ancré à la racine : un simple « data » ignorerait aussi les dossiers de code nommés data/.
+/data
+/data/
+.env
+*.db
+*.db-shm
+*.db-wal
+bootstrap_token.txt
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Web
+web/node_modules/
+web/dist/
+packages/vigie_edge/src/vigie_edge/static/
+
+# Divers
+.DS_Store
+
+# Lab : instantanés, MLflow, bundles
+/lab_data/
+mlruns/
+/deploy/lab/lab_data/
+/deploy/lab/.env
+/deploy/edge/.env
+/deploy/edge/vigie_data/

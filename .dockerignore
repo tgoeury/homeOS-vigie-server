@@ -1,0 +1,20 @@
+# Rien de personnel ne doit entrer dans l'image : ni données, ni secrets.
+data
+.env
+*.db
+*.db-shm
+*.db-wal
+.git
+.github
+.venv
+**/__pycache__
+**/.pytest_cache
+.mypy_cache
+.ruff_cache
+.hypothesis
+web/node_modules
+web/dist
+packages/vigie_edge/src/vigie_edge/static
+packages/*/tests
+lab_data
+mlruns
