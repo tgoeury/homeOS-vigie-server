@@ -17,6 +17,8 @@ dependencies = [
     "structlog>=24.4",
     "cryptography>=43",
     "python-multipart>=0.0.12",
+    "pyyaml>=6.0",  # config.yml posé par l'installateur du portail (homeos_config.py)
+    "jsonschema>=4.23",  # validation de config.yml contre son schéma
 ]
 
 [project.scripts]

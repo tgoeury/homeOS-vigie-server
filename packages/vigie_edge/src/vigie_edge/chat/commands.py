@@ -47,7 +47,10 @@ class CommandHandler:
         self._engine = engine
         self._sf = session_factory
 
-    def handle(self, user: str, text: str, now: float | None = None) -> Reply:
+    def handle(
+        self, user: str, text: str, now: float | None = None, *, profile_id: str | None = None
+    ) -> Reply:
+        """`profile_id` : profil homeOS de l'auteur, attaché aux réponses aux alertes."""
         now = now if now is not None else time.time()
         folded = _fold(text)
         if not folded:
@@ -72,7 +75,7 @@ class CommandHandler:
             target = words[1].lstrip("#") if len(words) == 2 else ""
             if target and not target.isdigit():
                 return Reply("", handled=False)
-            return self._seen(user, int(target) if target else None, now)
+            return self._seen(user, int(target) if target else None, now, profile_id)
 
         verdict = "normal" if head in _NORMAL else "abnormal" if head in _ABNORMAL else None
         if verdict is not None and len(words) <= 2:
@@ -83,12 +86,19 @@ class CommandHandler:
             )
             if len(words) == 2 and alert_id is None:
                 return Reply("", handled=False)
-            return self._answer(user, verdict, alert_id, now)
+            return self._answer(user, verdict, alert_id, now, profile_id)
 
         return Reply("", handled=False)  # texte libre : à confier aux agents s'ils sont là
 
     # ── réponses aux alertes ────────────────────────────────────────────────
-    def _answer(self, user: str, verdict: str, alert_id: int | None, now: float) -> Reply:
+    def _answer(
+        self,
+        user: str,
+        verdict: str,
+        alert_id: int | None,
+        now: float,
+        profile_id: str | None = None,
+    ) -> Reply:
         with self._sf() as session:
             query = select(Alert).where(Alert.reason == "ml")
             if alert_id is not None:
@@ -102,11 +112,15 @@ class CommandHandler:
                 if alert_id is None
                 else f"Alerte n° {alert_id} introuvable."
             )
-        self._engine.answer_alert(alert.id, verdict, source="chat", user=user, now=now)
+        self._engine.answer_alert(
+            alert.id, verdict, source="chat", user=user, profile_id=profile_id, now=now
+        )
         word = "normale" if verdict == "normal" else "anormale"
         return Reply(f"Noté par {user} : alerte n° {alert.id} classée {word}.")
 
-    def _seen(self, user: str, alert_id: int | None, now: float) -> Reply:
+    def _seen(
+        self, user: str, alert_id: int | None, now: float, profile_id: str | None = None
+    ) -> Reply:
         """Accusé de réception d'une alerte de règle ou de mode : arrête les relances."""
         with self._sf() as session:
             query = select(Alert).where(Alert.reason != "ml")
@@ -122,7 +136,9 @@ class CommandHandler:
                 else f"Alerte n° {alert_id} introuvable, ou alerte du modèle (« normal » ou "
                 "« anormal »)."
             )
-        self._engine.answer_alert(alert.id, None, source="chat", user=user, now=now)
+        self._engine.answer_alert(
+            alert.id, None, source="chat", user=user, profile_id=profile_id, now=now
+        )
         return Reply(f"Noté par {user} : alerte n° {alert.id} vue.")
 
     # ── commandes ───────────────────────────────────────────────────────────

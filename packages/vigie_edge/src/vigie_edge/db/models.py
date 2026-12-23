@@ -147,6 +147,8 @@ class Label(Base):
     value: Mapped[str] = mapped_column(String(16))  # normal | abnormal
     source: Mapped[str] = mapped_column(String(16))  # web | android | chat
     user: Mapped[str] = mapped_column(String(120), default="")
+    # Profil homeOS de l'auteur (portail), quand il est connu ; `user` garde le nom d'origine.
+    homeos_profile_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     weight: Mapped[float] = mapped_column(Float, default=1.0)
     sampling_reason: Mapped[str] = mapped_column(String(32), default="")
     created_at: Mapped[float] = mapped_column(Float)
@@ -180,6 +182,8 @@ class Alert(Base):
     reminded_at: Mapped[float | None] = mapped_column(Float, nullable=True)
     answered_at: Mapped[float | None] = mapped_column(Float, nullable=True)
     answered_by: Mapped[str] = mapped_column(String(120), default="")
+    # Profil homeOS de qui a répondu (auteur Synology Chat reconnu, choix de l'application).
+    homeos_profile_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     resolved_at: Mapped[float | None] = mapped_column(Float, nullable=True)
 
 

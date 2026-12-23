@@ -240,6 +240,15 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 | `VIGIE_BUNDLE_HMAC_KEY` | Un secret généré, si tu utiliseras le lab (section 8). Vide : tout bundle est refusé |
 | `VIGIE_AGENTS_URL`, `VIGIE_AGENTS_TOKEN` | Si tu utiliseras l'assistant (section 7) |
 
+Ces réglages peuvent aussi venir d'un fichier `config.yml` (modèle commenté :
+[config.example.yml](config.example.yml)), celui que pose l'installateur du portail homeOS
+(section 10) : mêmes noms sans le préfixe (`tz`, `secret_key`…). Chemin :
+`HOMEOS_CONFIG_FILE`, sinon `/app/config/config.yml` ; absent, le service démarre avec ses
+valeurs par défaut et le signale. **Une variable d'environnement non vide prime sur
+`config.yml`.** Une clé inconnue ou mal typée arrête le démarrage avec un message qui la
+nomme. Le port, le dossier de données et l'annonce au portail restent des variables
+d'environnement.
+
 ### 4. Démarrer le service
 
 ```bash
@@ -325,6 +334,13 @@ Synology nomme ses webhooks **du point de vue du NAS** :
 | Rien ne se passe quand on écrit dans le canal | Pare-feu, URL en `localhost`, ou mot déclencheur non vide |
 | Le terminal du service affiche `403` | Le jeton collé n'est pas celui du webhook sortant |
 
+**Profils homeOS.** Si le service connaît le portail (`HOMEOS_PORTAL_URL`, posé par homeOS),
+l'auteur d'un message est rapproché du profil homeOS dont le champ « Synology Chat » porte
+son pseudo : l'accusé « vu » et le label posé depuis le chat gardent ce profil
+(`homeos_profile_id` des alertes et des labels), en plus du pseudo. Auteur inconnu ou
+portail injoignable : pas de profil, le chat répond comme avant. Le rapprochement est gardé
+5 min en mémoire (1 min pour un auteur inconnu). Telegram n'a pas d'équivalent.
+
 Réserve dans ta box une adresse fixe pour la machine du service : si elle change, le NAS
 ne la joint plus.
 
@@ -388,23 +404,43 @@ français ; Llama 3.2 3B : 43 intentions sur 44, 12 règles sur 12). Avec
 Le lab tire les données du service, entraîne le bag-of-models, compare le résultat au
 modèle en service et renvoie un bundle signé.
 
-1. Dans la page web, **Paramètres → Jetons d'accès** : crée un jeton de portée **Lab**.
-2. Dans le `.env` :
+Le lab tourne sur une machine de calcul, pas forcément celle du service : il appelle le
+service par le réseau, jamais l'inverse.
+
+1. Dans la page web du service, **Paramètres → Jetons d'accès** : crée un jeton de portée
+   **Lab**.
+2. Côté service, `VIGIE_BUNDLE_HMAC_KEY=<secret>` dans son `.env` (ou son `env_file` en
+   conteneur), puis redémarre-le pour qu'il le prenne en compte.
+3. Côté lab, dans le `.env` à la racine de ce dépôt :
    ```bash
-   VIGIE_BUNDLE_HMAC_KEY=<secret>           # côté service
-   VIGIE_LAB_BUNDLE_HMAC_KEY=<même secret>  # côté lab
-   VIGIE_LAB_EDGE_URL=http://192.168.1.10:8090
+   VIGIE_LAB_BUNDLE_HMAC_KEY=<même secret>
+   VIGIE_LAB_EDGE_URL=http://<hôte-du-service>:8090   # le port publié par le service
    VIGIE_LAB_EDGE_TOKEN=<jeton Lab>
    ```
-3. Relance `vigie-edge serve`, puis lance le lab :
+4. Lance le lab **depuis la racine du dépôt** : il lit le `.env` du dossier courant, et
+   range tout (instantanés, base MLflow, artefacts, bundles) dans `lab_data/`.
 
 | Commande | Effet |
 |---|---|
-| `uv run vigie-lab train` | Entraîne tout de suite et envoie le bundle |
-| `uv run vigie-lab check` | Réentraîne si un déclencheur le justifie |
+| `uv run vigie-lab train` | Entraîne tout de suite, compare au champion et envoie le bundle |
+| `uv run vigie-lab train --no-push` | Entraîne et enregistre dans MLflow, sans rien envoyer |
+| `uv run vigie-lab check` | Réentraîne seulement si un déclencheur le justifie (nouveaux labels, demande depuis la page web, dérive, ancienneté) ; sinon ne fait rien |
 | `uv run vigie-lab drift` | Mesure la dérive et l'envoie au service |
 | `uv run vigie-lab snapshot` | Prend un instantané des données |
-| `uv run vigie-lab serve` | Planifié par Prefect : contrôle toutes les 30 min, dérive chaque jour |
+| `uv run vigie-lab serve` | Planifié par Prefect : contrôle toutes les 30 min, dérive chaque jour ; tourne tant que le terminal reste ouvert |
+
+Pour parcourir les entraînements dans MLflow :
+
+```bash
+uv run mlflow ui --backend-store-uri sqlite:///lab_data/mlflow.db   # http://127.0.0.1:5000
+```
+
+**Déplacer le dossier du dépôt casse le registre MLflow** : la base `lab_data/mlflow.db` et
+les fichiers `MLmodel` des modèles gardent des chemins absolus. Symptôme : `vigie-lab train`
+entraîne, puis échoue au chargement du champion (`MlflowException: No such artifact`), et
+rien n'arrive au service. Remède : remplacer l'ancien chemin par le nouveau dans les colonnes
+`runs.artifact_uri`, `experiments.artifact_location`, `model_versions.storage_location` et
+`logged_models.artifact_location`, et dans les fichiers `MLmodel` de `lab_data/mlartifacts/`.
 
 L'onglet **MLOps** de la page web montre l'état du lab, le champion et le challenger, la
 dérive. On peut y promouvoir le challenger, remettre en service une version précédente ou
@@ -425,6 +461,10 @@ code s'affiche ; scanne-le depuis l'application. À la première connexion, Andr
 demande l'**accès au réseau local** : sans lui, le téléphone ne peut pas joindre le service.
 Hors du domicile, l'application passe par le VPN.
 
+Dans homeOS, `GET /api/v1/state` donne aussi l'adresse du portail (`homeos_portal_url`) :
+l'application y lit les profils du foyer et demande « Qui êtes-vous ? ». Le profil choisi
+accompagne ses réponses aux alertes et ses classifications (`homeos_profile_id`).
+
 ### 10. Production (Docker)
 
 **Hôte permanent** (RPi 3 ou autre), image multi-architecture :
@@ -443,6 +483,19 @@ Le compose publie l'edge sur le port **8110** de l'hôte (8090 reste le port du 
 8090 étant souvent déjà pris sur un hôte homeOS : les adresses des sections 5, 8 et 9
 deviennent `http://<hôte>:8110`. Le service s'annonce au portail homeOS
 (`VIGIE_REGISTRY_MQTT_HOST`, `VIGIE_PUBLIC_URL`, `HOMEOS_PUBLIC_HOST` dans le compose).
+
+**Par le store homeOS** (installation neuve) : la fiche `vigie` du catalogue du portail
+publie le même port 8110, monte `config/` (le `config.yml` édité dans l'installateur) et
+`data/`, et pose l'annonce et `HOMEOS_PORTAL_URL`. Pour reprendre une installation
+existante : verser l'ancien `vigie_data/` dans `data/` (reprise de données du portail) et
+convertir l'ancien `.env` :
+
+```bash
+python tools/convert_env.py ancien/vigie.env config.yml   # ne montre aucune valeur
+```
+
+Sans l'ancienne `VIGIE_SECRET_KEY` (ou `data/secret.key`), les secrets rangés en base
+(jetons des sources, webhooks du chat) sont illisibles.
 
 **Machine de calcul** (lab et assistant) :
 

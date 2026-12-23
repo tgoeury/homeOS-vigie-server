@@ -33,6 +33,11 @@ addopts = "-q --import-mode=importlib"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# SDK homeOS copiés tels quels depuis le portail : ni retouchés, ni reformatés ici.
+extend-exclude = [
+    "packages/vigie_edge/src/vigie_edge/homeos_config.py",
+    "packages/vigie_edge/src/vigie_edge/homeos_profiles.py",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
@@ -47,6 +52,11 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # textes français : apostrophes et tir
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
+
+# SDK homeOS copiés tels quels depuis le portail (cf. extend-exclude de ruff).
+[[tool.mypy.overrides]]
+module = ["vigie_edge.homeos_config", "vigie_edge.homeos_profiles"]
+ignore_errors = true
 
 # Pile ML et MLOps sans annotations de types : on ne vérifie que notre propre code.
 [[tool.mypy.overrides]]

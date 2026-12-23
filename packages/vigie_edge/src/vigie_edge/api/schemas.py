@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from vigie_core.rules import RuleSpec
@@ -10,6 +10,9 @@ from vigie_core.types import LabelValue, SensorKind, SensorRole
 
 from vigie_edge.app_settings import AppSettings
 from vigie_edge.sources.catalog import Category
+
+# Identifiant d'un profil homeOS, tel que le portail le fabrique.
+ProfileId = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{0,31}$")]
 
 
 class Orm(BaseModel):
@@ -181,6 +184,10 @@ class StateOut(BaseModel):
     pending_alerts: int
     triage_count: int
     configured: bool
+    homeos_portal_url: str | None = Field(
+        default=None,
+        description="Adresse du portail homeOS (profils du foyer) ; absent hors de homeOS",
+    )
 
 
 class EpisodeOut(Orm):
@@ -223,6 +230,9 @@ class LabelIn(BaseModel):
         max_length=64,
         description="Identifiant d'idempotence : le même envoi rejoué renvoie le label déjà créé",
     )
+    homeos_profile_id: ProfileId | None = Field(
+        default=None, description="Profil homeOS de qui classe (choisi dans l'application)"
+    )
 
 
 class LabelOut(Orm):
@@ -231,6 +241,7 @@ class LabelOut(Orm):
     value: str
     source: str
     user: str
+    homeos_profile_id: str | None = None
     created_at: float
 
 
@@ -251,6 +262,9 @@ class AlertOut(BaseModel):
     sent_at: float | None
     answered_at: float | None
     answered_by: str
+    homeos_profile_id: str | None = Field(
+        default=None, description="Profil homeOS de qui a répondu, quand il est connu"
+    )
     resolved_at: float | None
     label: LabelValue | None
 
@@ -258,6 +272,9 @@ class AlertOut(BaseModel):
 class AnswerIn(BaseModel):
     value: LabelValue | None = Field(
         default=None, description="Absent : simple accusé de réception, sans label"
+    )
+    homeos_profile_id: ProfileId | None = Field(
+        default=None, description="Profil homeOS de qui répond (choisi dans l'application)"
     )
 
 

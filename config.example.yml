@@ -1,0 +1,29 @@
+# Vigie — configuration d'infrastructure (config.yml).
+# Posée par l'installateur du portail homeOS dans config/, montée en lecture seule.
+# Une variable d'environnement VIGIE_<CLÉ> prime sur la clé du même nom.
+# Tout le reste (sources, capteurs, règles, chat, météo) se règle dans la page web
+# de Vigie et vit, chiffré, dans data/vigie.db.
+
+# Fuseau horaire du logement (heures des règles et des habitudes).
+tz: Europe/Paris
+
+# Journaux : DEBUG, INFO, WARNING ou ERROR.
+log_level: INFO
+
+# Clé Fernet qui chiffre les secrets rangés en base. À SAUVEGARDER.
+# Vide : une clé est créée dans data/secret.key. Pour reprendre une ancienne
+# installation, recopier ici son VIGIE_SECRET_KEY (ou reprendre data/secret.key).
+secret_key: ""
+
+# Jeton administrateur initial de la page web. Vide : généré et affiché une seule
+# fois dans le journal du service au premier démarrage.
+bootstrap_token: ""
+
+# Assistant du chat (vigie_agents), facultatif. Vide : commandes seulement.
+# Exemple : http://192.168.1.50:8091, avec le même jeton des deux côtés.
+agents_url: ""
+agents_token: ""
+
+# Secret partagé avec le lab d'entraînement : un bundle non signé avec cette clé
+# est refusé. Vide : le modèle intégré reste en service.
+bundle_hmac_key: ""

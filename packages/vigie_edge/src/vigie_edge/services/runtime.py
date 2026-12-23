@@ -10,7 +10,7 @@ import asyncio
 import contextlib
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 
@@ -49,6 +49,7 @@ from vigie_edge.db.models import (
     Weather,
 )
 from vigie_edge.db.session import backup, make_engine, make_session_factory, migrate
+from vigie_edge.profiles import ProfileResolver
 from vigie_edge.security import Vault, create_token, hash_token
 from vigie_edge.services.bundles import BundleStore
 from vigie_edge.services.engine import Engine
@@ -103,6 +104,7 @@ class Runtime:
             self._app_settings = load_app_settings(session, self.vault)
         self.engine = Engine(self.sf, lambda: self._app_settings, self.bus)
         self.commands = CommandHandler(self.engine, self.sf)
+        self.profiles = ProfileResolver()
         self.source_status: dict[int, SourceStatus] = {}
         self._tasks: list[asyncio.Task[None]] = []
         self._source_tasks: dict[int, asyncio.Task[None]] = {}
@@ -345,6 +347,7 @@ class Runtime:
                         by_sensor.setdefault(rt.id, []).append((p.ts, p.value))
                 for sensor_id, pts in by_sensor.items():
                     await asyncio.to_thread(self.engine.ingest_many, sensor_id, pts)
+                self.engine.mark_synced(rt.id for rt in fresh.values())
                 seen = seen or bool(points)
             self._mark_ok(name, status, seen)
             await asyncio.sleep(connector.poll_s)
@@ -499,10 +502,14 @@ class Runtime:
         tard dans le canal, et un accusé de réception est renvoyé tout de suite.
         """
         key = f"{message.connector}:{message.user}"
+        if message.profile_id is None:
+            message = replace(message, profile_id=await self.profile_of(message))
         confirmation = await self._resolve_pending(key, message)
         if confirmation is not None:
             return confirmation
-        reply = await asyncio.to_thread(self.commands.handle, message.user, message.text)
+        reply = await asyncio.to_thread(
+            self.commands.handle, message.user, message.text, profile_id=message.profile_id
+        )
         if reply.handled:
             return reply.text
         if not self.cfg.agents_url:
@@ -519,6 +526,12 @@ class Runtime:
             return WAITING_THINKING if thinking else WAITING_LOOKUP
         text, _ = await self._ask_agents(key, message)
         return text
+
+    async def profile_of(self, message: IncomingMessage) -> str | None:
+        """Profil homeOS de l'auteur : par son pseudo Synology Chat. Telegram : aucun."""
+        if message.connector != "synology":
+            return None
+        return await asyncio.to_thread(self.profiles.synology, message.user)
 
     async def _reply_later(self, answer: asyncio.Task[tuple[str, bool]]) -> None:
         try:
@@ -700,6 +713,7 @@ class Runtime:
                 str(action["value"]),
                 source="chat",
                 user=message.user,
+                profile_id=message.profile_id,
             )
             return reply
         if action.get("type") == "propose_rule":

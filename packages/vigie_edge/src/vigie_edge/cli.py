@@ -9,8 +9,25 @@ import tempfile
 from pathlib import Path
 
 import uvicorn
+from pydantic import ValidationError
 
+from vigie_edge.homeos_config import ConfigError
 from vigie_edge.settings import EdgeSettings, get_settings
+
+
+def load_settings() -> EdgeSettings:
+    """Réglages du service ; une config invalide arrête le démarrage avec un message clair."""
+    try:
+        return get_settings()
+    except ConfigError as exc:
+        message = str(exc)
+    except ValidationError as exc:
+        # Variable d'environnement mal typée (VIGIE_PORT=huit…).
+        message = "\n".join(
+            f"  {'.'.join(str(part) for part in err['loc'])} : {err['msg']}" for err in exc.errors()
+        )
+    sys.stderr.write(f"Configuration invalide :\n{message}\n")
+    raise SystemExit(2)
 
 
 def main() -> None:
@@ -22,7 +39,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.command == "serve":
-        cfg = get_settings()
+        cfg = load_settings()
         # Un seul worker, obligatoirement : ce processus détient les collecteurs et
         # l'unique accès en écriture à la base.
         # Arrêt borné : un flux SSE ouvert (page web) retiendrait l'arrêt indéfiniment.

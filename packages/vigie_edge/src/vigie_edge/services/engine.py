@@ -107,6 +107,11 @@ class SensorRuntime:
     # Import d'historique en cours : l'état en mémoire est celui d'un instant passé.
     # Ni tick, ni règle, ni alerte tant que l'import n'est pas terminé.
     importing: bool = False
+    # Vrai dès que la source a été relue depuis le démarrage (rattrapage ou relevé reçu) :
+    # avant, `last_seen` est celui d'avant l'arrêt et le capteur paraîtrait muet à tort.
+    synced: bool = False
+    # Une alerte « capteur silencieux » est ouverte : le prochain relevé la résout.
+    silence_open: bool = False
     # Faux au démarrage pour un capteur resté « actif » en base : le service a pu manquer sa
     # fermeture pendant l'arrêt. Ni tick ni règle tant qu'un point ou un rattrapage
     # d'historique n'a pas confirmé l'état.
@@ -195,6 +200,9 @@ class Engine:
         self._last_obs: dict[int, float] = {}
         self._last_override: dict[int, tuple[float, int]] = {}
         self._last_rules_eval: float | None = None
+        # Au-delà du délai de silence après le démarrage, un capteur jamais rattrapé (source
+        # d'historique en panne) est jugé sur son dernier relevé connu.
+        self._started_at = time.time()
         self._outbox: list[dict[str, Any]] = []
         # Bundles du lab : `bundle` décide, `shadow` score sans alerter (challenger).
         self.bundle: BundleScorer | None = None
@@ -318,6 +326,14 @@ class Engine:
             value_ts=row.value_ts,
             series=deque((ts, v) for ts, v in readings),
             stored_ts=readings[-1][0] if readings else 0.0,
+            silence_open=session.scalar(
+                select(Alert.id).where(
+                    Alert.sensor_id == row.id,
+                    Alert.reason == "silence",
+                    Alert.resolved_at.is_(None),
+                )
+            )
+            is not None,
         )
         self.sensors[row.id] = rt
         return rt
@@ -412,6 +428,7 @@ class Engine:
         """Relevés d'un capteur de mesure. Renvoie le nombre de relevés enregistrés."""
         stored = 0
         live_change = False
+        seen_before = rt.last_seen
         with self._sf() as session:
             for ts, raw in points:
                 value = to_float(raw)
@@ -440,6 +457,8 @@ class Engine:
                     live_change = live_change or live
             while rt.series and rt.series[0][0] < (rt.value_ts or now) - SERIES_KEEP_S:
                 rt.series.popleft()
+            if rt.silence_open and rt.last_seen != seen_before:
+                self._resolve_silence(session, rt)
             row = session.get(Sensor, rt.id)
             if row is not None:
                 row.value, row.value_ts = rt.value, rt.value_ts
@@ -452,11 +471,35 @@ class Engine:
             self._flush_events()
         return stored
 
+    def _resolve_silence(self, session: Session, rt: SensorRuntime) -> None:
+        """La sonde a reparlé : ses alertes « capteur silencieux » ne sont plus d'actualité."""
+        for alert in session.scalars(
+            select(Alert).where(
+                Alert.sensor_id == rt.id,
+                Alert.reason == "silence",
+                Alert.resolved_at.is_(None),
+            )
+        ):
+            alert.resolved_at = rt.last_seen
+            log.info("alert.resolved", alert_id=alert.id, sensor=rt.name, reason="silence")
+            self._emit({"type": "alert", "alert_id": alert.id, "status": alert.status})
+        rt.silence_open = False
+
     def set_importing(self, sensor_id: int, importing: bool) -> None:
         with self._lock:
             rt = self.sensors.get(sensor_id)
             if rt is not None:
                 rt.importing = importing
+                # Fin d'un import : l'historique de la source est relu jusqu'au bout.
+                rt.synced = rt.synced or not importing
+
+    def mark_synced(self, sensor_ids: Iterable[int]) -> None:
+        """La source a été relue pour ces capteurs, avec ou sans relevé nouveau."""
+        with self._lock:
+            for sensor_id in sensor_ids:
+                rt = self.sensors.get(sensor_id)
+                if rt is not None:
+                    rt.synced = True
 
     def persist(self) -> None:
         """Écrit en base le dernier point lu de chaque capteur (arrêt du service)."""
@@ -829,10 +872,12 @@ class Engine:
             rt = self.sensors.get(sid)
             if rt is None or not rt.enabled or rt.importing or rt.last_seen is None:
                 continue
+            if not rt.synced and now - self._started_at < limit:
+                continue  # redémarrage : l'historique n'est pas encore rattrapé
             silent = now - rt.last_seen
             if silent < limit:
                 continue
-            self._create_alert(
+            created = self._create_alert(
                 session,
                 rt,
                 reason="silence",
@@ -847,6 +892,7 @@ class Engine:
                     "liaison."
                 ),
             )
+            rt.silence_open = rt.silence_open or created is not None
 
     # ── tâches périodiques ──────────────────────────────────────────────────
     def tick(self, now: float | None = None) -> None:
@@ -887,6 +933,8 @@ class Engine:
                 )
             )
             for alert in waiting:
+                if alert.reason == "silence" and alert.resolved_at is not None:
+                    continue  # la sonde a reparlé : plus rien à attendre
                 age = now - (alert.sent_at or alert.ts)
                 if age >= cfg.timeout_s:
                     alert.status = "unanswered"
@@ -948,6 +996,7 @@ class Engine:
         user: str = "",
         sampling_reason: str = "",
         client_id: str | None = None,
+        profile_id: str | None = None,
         now: float | None = None,
     ) -> Label | None:
         now = now if now is not None else time.time()
@@ -964,6 +1013,7 @@ class Engine:
                 value=value,
                 source=source,
                 user=user,
+                homeos_profile_id=profile_id,
                 sampling_reason=sampling_reason,
                 created_at=now,
             )
@@ -976,6 +1026,7 @@ class Engine:
                 )
             ):
                 alert.status, alert.answered_at, alert.answered_by = "answered", now, user
+                alert.homeos_profile_id = profile_id
             session.commit()
             self._flush_events()
             metrics.LABELS.labels(value=value, source=source).inc()
@@ -990,6 +1041,7 @@ class Engine:
         *,
         source: str,
         user: str = "",
+        profile_id: str | None = None,
         now: float | None = None,
     ) -> Alert | None:
         """Répond à une alerte. `value` None = simple accusé de réception (override, règle)."""
@@ -1002,11 +1054,18 @@ class Engine:
             if alert.sent_at is not None:
                 metrics.ALERT_RESPONSE_SECONDS.observe(max(0.0, now - alert.sent_at))
             alert.status, alert.answered_at, alert.answered_by = "answered", now, user
+            alert.homeos_profile_id = profile_id
             session.commit()
             self._flush_events()
         if value is not None and observation_id is not None:
             self.add_label(
-                observation_id, value, source=source, user=user, sampling_reason="alert", now=now
+                observation_id,
+                value,
+                source=source,
+                user=user,
+                sampling_reason="alert",
+                profile_id=profile_id,
+                now=now,
             )
         self._emit({"type": "alert", "alert_id": alert_id, "status": "answered"})
         self._flush_events()

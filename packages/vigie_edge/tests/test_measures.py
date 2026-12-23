@@ -8,12 +8,17 @@ porte reste ouverte quelques minutes.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import sqlite3
+import time
 from pathlib import Path
 
-from edge_fixtures import AUTH, NOW, at
+from edge_fixtures import AUTH, NOW, TOKEN, at
 from fastapi.testclient import TestClient
-from vigie_edge.services.runtime import Runtime
+from vigie_edge.db.models import Alert
+from vigie_edge.main import create_app
+from vigie_edge.services.runtime import Runtime, SourceStatus
+from vigie_edge.settings import EdgeSettings
 
 FRIDGE = "sensor_frigo_temperature"
 LUX = "sensor_salon_illuminance"
@@ -163,3 +168,137 @@ def test_manual_sensor_with_threshold_becomes_binary(
     engine.flush(t + 3)
     assert engine.sensors[lamp["id"]].state == 0
     asyncio.run(runtime.deliver_pending())
+
+
+def fridge_rows(start: float, end: float) -> list[tuple[str, float, str]]:
+    """Un relevé de la sonde toutes les 30 minutes, de `start` à `end` inclus."""
+    rows, ts = [], start
+    while ts <= end:
+        rows.append((FRIDGE, ts, "4.5"))
+        ts += 1800
+    return rows
+
+
+def poll_once(runtime: Runtime, source_id: int) -> None:
+    """Un cycle de la boucle de relevé d'une source : rattrapage série par série."""
+
+    async def cycle() -> None:
+        connector = runtime.build_connector(source_id)
+        task = asyncio.create_task(runtime._poll(source_id, "homeOS", connector, SourceStatus()))
+        while not runtime.engine.sensors or any(
+            not rt.synced for rt in runtime.engine.sensors.values()
+        ):
+            await asyncio.sleep(0.05)
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+        await connector.close()
+
+    asyncio.run(asyncio.wait_for(cycle(), timeout=30))
+
+
+def watched_fridge(client: TestClient, broker_db: Path) -> int:
+    """La sonde du réfrigérateur, importée et surveillée par une règle de menace."""
+    source_id = make_source(client, broker_db)
+    fridge = make_sensor(
+        client,
+        source_id,
+        external_key=FRIDGE,
+        name="Réfrigérateur",
+        room="Cuisine",
+        value_type="numeric",
+        unit="°C",
+    )
+    too_warm = {"op": "measure", "sensor_id": fridge["id"], "cmp": "above", "value": 8}
+    rule = client.post(
+        "/api/v1/rules",
+        headers=AUTH,
+        json={"name": "Réfrigérateur trop chaud", "definition": {"when": too_warm}},
+    )
+    assert rule.status_code == 201, rule.text
+    return int(fridge["id"])
+
+
+def test_silence_waits_for_the_catch_up_after_a_restart(tmp_path: Path, broker_db: Path) -> None:
+    """Après un arrêt, la sonde paraît muette tant que son historique n'est pas rattrapé :
+    pas d'alerte « capteur silencieux » avant ce rattrapage (incident du 2026-12-18)."""
+    cfg = EdgeSettings(
+        data_dir=tmp_path / "data", bootstrap_token=TOKEN, background=False, static_dir=tmp_path
+    )
+    stopped_at = time.time() - 20 * 3600  # le service s'est arrêté il y a 20 h
+    conn = sqlite3.connect(broker_db)
+    conn.executemany(
+        "INSERT INTO history (name, ts, value) VALUES (?, ?, ?)",
+        fridge_rows(stopped_at - 12 * 3600, stopped_at),
+    )
+    conn.commit()
+    with TestClient(create_app(cfg)) as client:
+        fridge_id = watched_fridge(client, broker_db)
+
+    # Pendant l'arrêt, la sonde a continué de relever : le data_broker a tout gardé.
+    conn.executemany(
+        "INSERT INTO history (name, ts, value) VALUES (?, ?, ?)",
+        fridge_rows(stopped_at + 1800, time.time() - 60),
+    )
+    conn.commit()
+    conn.close()
+
+    with TestClient(create_app(cfg)) as client:
+        runtime: Runtime = client.app.state.runtime  # type: ignore[attr-defined]
+        engine = runtime.engine
+        engine.tick(time.time())  # redémarrage : historique pas encore relu
+        assert alerts(client, "silence") == []
+        poll_once(runtime, engine.sensors[fridge_id].source_id)
+        assert engine.sensors[fridge_id].last_seen > time.time() - 3600
+        engine.tick(time.time() + 60)
+        assert alerts(client, "silence") == []
+
+        # Rattrapée, une sonde vraiment muette est signalée…
+        engine.tick(time.time() + 4 * 3600)
+        assert len(alerts(client, "silence")) == 1
+
+
+def test_silence_is_reported_when_the_catch_up_never_comes(tmp_path: Path, broker_db: Path) -> None:
+    """Une source d'historique en panne ne doit pas masquer le silence indéfiniment."""
+    cfg = EdgeSettings(
+        data_dir=tmp_path / "data", bootstrap_token=TOKEN, background=False, static_dir=tmp_path
+    )
+    stopped_at = time.time() - 20 * 3600
+    conn = sqlite3.connect(broker_db)
+    conn.executemany(
+        "INSERT INTO history (name, ts, value) VALUES (?, ?, ?)",
+        fridge_rows(stopped_at - 12 * 3600, stopped_at),
+    )
+    conn.commit()
+    conn.close()
+    with TestClient(create_app(cfg)) as client:
+        watched_fridge(client, broker_db)
+    with TestClient(create_app(cfg)) as client:
+        engine = client.app.state.runtime.engine  # type: ignore[attr-defined]
+        engine.tick(time.time() + 2 * 3600)
+        assert alerts(client, "silence") == []
+        engine.tick(time.time() + 3 * 3600 + 60)  # délai de silence écoulé depuis le démarrage
+        assert len(alerts(client, "silence")) == 1
+
+
+def test_silence_alert_is_resolved_when_the_probe_speaks_again(
+    client: TestClient, runtime: Runtime, broker_db: Path
+) -> None:
+    fridge_id = watched_fridge(client, broker_db)
+    engine = runtime.engine
+    engine.ingest(fridge_id, at(0, 9.0), "4.5", now=at(0, 9.0))
+    engine.tick(at(0, 12.5))
+    [silent] = alerts(client, "silence")
+    assert silent["resolved_at"] is None
+    with runtime.sf() as session:  # remise faite : l'alerte attend une réponse
+        row = session.get(Alert, silent["id"])
+        assert row is not None
+        row.status, row.sent_at = "sent", at(0, 12.5)
+        session.commit()
+
+    engine.ingest(fridge_id, at(0, 12.6), "4.6", now=at(0, 12.6))  # la sonde reparle
+    [silent] = alerts(client, "silence")
+    assert silent["resolved_at"] == at(0, 12.6)
+    engine.tick(at(0, 13.0))  # plus de rappel pour un silence terminé
+    [silent] = alerts(client, "silence")
+    assert silent["status"] == "sent"

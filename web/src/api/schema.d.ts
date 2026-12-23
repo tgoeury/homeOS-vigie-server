@@ -898,6 +898,11 @@ export interface components {
             delivery: string;
             /** Detail */
             detail: string;
+            /**
+             * Homeos Profile Id
+             * @description Profil homeOS de qui a répondu, quand il est connu
+             */
+            homeos_profile_id?: string | null;
             /** Id */
             id: number;
             label: components["schemas"]["LabelValue"] | null;
@@ -994,6 +999,11 @@ export interface components {
         };
         /** AnswerIn */
         AnswerIn: {
+            /**
+             * Homeos Profile Id
+             * @description Profil homeOS de qui répond (choisi dans l'application)
+             */
+            homeos_profile_id?: string | null;
             /** @description Absent : simple accusé de réception, sans label */
             value?: components["schemas"]["LabelValue"] | null;
         };
@@ -1185,6 +1195,11 @@ export interface components {
              * @description Identifiant d'idempotence : le même envoi rejoué renvoie le label déjà créé
              */
             client_id?: string | null;
+            /**
+             * Homeos Profile Id
+             * @description Profil homeOS de qui classe (choisi dans l'application)
+             */
+            homeos_profile_id?: string | null;
             /** Observation Id */
             observation_id: number;
             /**
@@ -1204,6 +1219,8 @@ export interface components {
         LabelOut: {
             /** Created At */
             created_at: number;
+            /** Homeos Profile Id */
+            homeos_profile_id?: string | null;
             /** Id */
             id: number;
             /** Observation Id */
@@ -1898,6 +1915,11 @@ export interface components {
         StateOut: {
             /** Configured */
             configured: boolean;
+            /**
+             * Homeos Portal Url
+             * @description Adresse du portail homeOS (profils du foyer) ; absent hors de homeOS
+             */
+            homeos_portal_url?: string | null;
             /** Modes */
             modes: components["schemas"]["ModeOut"][];
             /** Now */

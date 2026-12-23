@@ -11,6 +11,8 @@ class IncomingMessage:
     connector: str
     user: str
     text: str
+    # Profil homeOS de l'auteur, quand il est connu (cf. vigie_edge.profiles).
+    profile_id: str | None = None
 
 
 class ChatConnector(Protocol):

@@ -20,6 +20,7 @@ from vigie_core.rules import describe as describe_rule
 from vigie_core.rules import measure_sensor_ids, parse_rule, sensor_ids_of, state_sensor_ids
 from vigie_core.types import LabelValue, SensorKind
 
+from vigie_edge import homeos_profiles
 from vigie_edge.api.config import sensor_out
 from vigie_edge.api.deps import AdminDep, AppDep, LabDep, RuntimeDep, SessionDep
 from vigie_edge.api.schemas import (
@@ -126,6 +127,8 @@ def get_state(runtime: RuntimeDep, session: SessionDep, _: AppDep) -> StateOut:
         pending_alerts=pending or 0,
         triage_count=len(_triage_pool(session, now)),
         configured=bool(sensors),
+        # Posée par le deployer homeOS ; l'application y lit la liste des profils.
+        homeos_portal_url=homeos_profiles.portal_url(),
     )
 
 
@@ -312,6 +315,7 @@ async def add_label(body: LabelIn, runtime: RuntimeDep, token: AppDep) -> Label:
         user=token.name,
         sampling_reason=body.sampling_reason,
         client_id=body.client_id,
+        profile_id=body.homeos_profile_id,
     )
     if label is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Observation inconnue")
@@ -338,6 +342,7 @@ def _alerts_out(session: SessionDep, rows: list[Alert]) -> list[AlertOut]:
             sent_at=a.sent_at,
             answered_at=a.answered_at,
             answered_by=a.answered_by,
+            homeos_profile_id=a.homeos_profile_id,
             resolved_at=a.resolved_at,
             label=LabelValue(labels[a.observation_id]) if a.observation_id in labels else None,
         )
@@ -369,6 +374,7 @@ async def answer_alert(
         body.value.value if body.value else None,
         source="web",
         user=token.name,
+        profile_id=body.homeos_profile_id,
     )
     if alert is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Alerte inconnue")
