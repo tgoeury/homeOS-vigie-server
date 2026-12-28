@@ -1,0 +1,18 @@
+# Vigie Lab — configuration (config.yml).
+# Posée par l'installateur du portail homeOS dans config/, montée en lecture seule.
+# Une variable d'environnement VIGIE_LAB_<CLÉ> prime sur la clé du même nom.
+
+# Adresse de Vigie, port publié compris. Exemple : http://192.168.1.50:8110
+edge_url: ""
+
+# Jeton de portée « Lab », à créer dans Vigie : Paramètres → Jetons d'accès.
+edge_token: ""
+
+# Même valeur que « Clé de signature des modèles » dans la configuration de Vigie.
+bundle_hmac_key: ""
+
+# Réentraîner après ce nombre de nouvelles classifications.
+new_labels_trigger: 10
+
+# Réentraîner quand le dernier entraînement a plus de ce nombre de jours.
+max_age_days: 7

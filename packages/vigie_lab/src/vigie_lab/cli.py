@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 
 
 def main() -> None:
@@ -20,8 +21,13 @@ def main() -> None:
     from vigie_lab import pipeline
     from vigie_lab.config import get_settings
     from vigie_lab.edge import EdgeClient
+    from vigie_lab.homeos_config import ConfigError
 
-    cfg = get_settings()
+    try:
+        cfg = get_settings()
+    except ConfigError as exc:
+        print(f"Configuration invalide : {exc}", file=sys.stderr)
+        raise SystemExit(2) from None
     edge = EdgeClient(cfg)
     if args.command == "serve":
         from vigie_lab.flows import serve_all

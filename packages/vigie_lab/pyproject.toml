@@ -17,6 +17,9 @@ dependencies = [
     "httpx>=0.27",
     "pydantic-settings>=2.6",
     "structlog>=24.4",
+    "paho-mqtt>=2.0",  # annonce au portail homeOS (homeos_announce.py)
+    "pyyaml>=6.0",  # config.yml posé par l'installateur du portail (homeos_config.py)
+    "jsonschema>=4.23",  # validation de config.yml contre son schéma
 ]
 
 [project.scripts]

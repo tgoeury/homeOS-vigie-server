@@ -4,6 +4,7 @@ ligne de commande les appellent directement."""
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import time
@@ -32,13 +33,26 @@ def _state_path(cfg: LabSettings) -> Path:
 
 def load_state(cfg: LabSettings) -> dict[str, Any]:
     path = _state_path(cfg)
-    return json.loads(path.read_text()) if path.exists() else {}
+    if not path.exists():
+        return {}
+    try:
+        state = json.loads(path.read_text())
+    except ValueError:
+        state = None
+    if not isinstance(state, dict):
+        log.warning("state.unreadable", path=str(path))
+        return {}
+    return state
 
 
 def save_state(cfg: LabSettings, **values: Any) -> None:
     state = {**load_state(cfg), **values}
-    _state_path(cfg).parent.mkdir(parents=True, exist_ok=True)
-    _state_path(cfg).write_text(json.dumps(state, indent=2))
+    path = _state_path(cfg)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Remplacement d'un bloc : le lab peut être coupé à tout moment.
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, indent=2))
+    os.replace(tmp, path)
 
 
 # ── instantané ──────────────────────────────────────────────────────────────
@@ -92,6 +106,9 @@ def should_train(cfg: LabSettings, state: dict[str, Any], edge_state: dict[str, 
 def run_training(
     cfg: LabSettings, edge: EdgeClient, reason: str, *, push: bool = True
 ) -> dict[str, Any]:
+    if push and not cfg.bundle_hmac_key:
+        # Avant l'entraînement : sinon MLflow aurait un champion que Vigie n'a jamais reçu.
+        raise RuntimeError("bundle_hmac_key n'est pas configuré : modèle impossible à signer")
     folder = take_snapshot(cfg, edge)
     snapshot = Snapshot.load(folder)
     budget = float(snapshot.data.get("budget_per_day") or 3.0)
@@ -156,6 +173,13 @@ def run_check(cfg: LabSettings, edge: EdgeClient) -> dict[str, Any] | None:
 
 
 # ── dérive ──────────────────────────────────────────────────────────────────
+def drift_due(cfg: LabSettings, state: dict[str, Any], now: float) -> bool:
+    """La mesure quotidienne est-elle à faire ? Jamais avant un premier entraînement."""
+    if not (state.get("champion_version") or state.get("last_version")):
+        return False
+    return now - float(state.get("last_drift_at") or 0.0) >= cfg.drift_hours * 3600
+
+
 def run_drift(cfg: LabSettings, edge: EdgeClient, days: float = 7.0) -> dict[str, Any]:
     state = load_state(cfg)
     version = state.get("champion_version") or state.get("last_version")
@@ -175,4 +199,5 @@ def run_drift(cfg: LabSettings, edge: EdgeClient, days: float = 7.0) -> dict[str
     if report["drifted"]:
         save_state(cfg, drift_flagged_at=time.time())
     edge.post_report(report)
+    save_state(cfg, last_drift_at=time.time())
     return report

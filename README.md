@@ -452,7 +452,7 @@ service par le réseau, jamais l'inverse.
 | `uv run vigie-lab check` | Réentraîne seulement si un déclencheur le justifie (nouveaux labels, demande depuis la page web, dérive, ancienneté) ; sinon ne fait rien |
 | `uv run vigie-lab drift` | Mesure la dérive et l'envoie au service |
 | `uv run vigie-lab snapshot` | Prend un instantané des données |
-| `uv run vigie-lab serve` | Planifié par Prefect : contrôle toutes les 30 min, dérive chaque jour ; tourne tant que le terminal reste ouvert |
+| `uv run vigie-lab serve` | Relève les demandes en attente au démarrage, puis planifié par Prefect : contrôle toutes les 30 min, dérive chaque jour ; tourne tant que le terminal reste ouvert |
 
 Pour parcourir les entraînements dans MLflow :
 
@@ -463,9 +463,22 @@ uv run mlflow ui --backend-store-uri sqlite:///lab_data/mlflow.db   # http://127
 **Déplacer le dossier du dépôt casse le registre MLflow** : la base `lab_data/mlflow.db` et
 les fichiers `MLmodel` des modèles gardent des chemins absolus. Symptôme : `vigie-lab train`
 entraîne, puis échoue au chargement du champion (`MlflowException: No such artifact`), et
-rien n'arrive au service. Remède : remplacer l'ancien chemin par le nouveau dans les colonnes
-`runs.artifact_uri`, `experiments.artifact_location`, `model_versions.storage_location` et
-`logged_models.artifact_location`, et dans les fichiers `MLmodel` de `lab_data/mlartifacts/`.
+rien n'arrive au service. Remède : `tools/relocate_lab_data.py` (ci-dessous),
+vers une copie, avec
+`--root <chemin final de lab_data> --db mlflow.db` ; la copie remplace ensuite `lab_data/`.
+
+**Installer le lab par homeOS** : fiche **Vigie Lab** du store, sur le portail de la machine de
+calcul (PC amd64). Mêmes trois conteneurs (MLflow, Prefect, lab) et même fonctionnement ;
+adresse de Vigie, jeton et secret se saisissent dans l'assistant. Pour garder l'historique et le
+champion, prépare d'abord une copie de `lab_data/` (l'original n'est pas modifié) et choisis-la à
+l'étape « Données » :
+
+```bash
+uv run python tools/relocate_lab_data.py lab_data ~/homeos/imports/vigie_lab
+```
+
+Sans cette reprise, le lab repart sans champion, et son premier modèle peut remplacer celui en
+service. Un entraînement coupé par un arrêt est perdu ; la demande est relevée au démarrage suivant.
 
 L'onglet **MLOps** de la page web montre l'état du lab, le champion et le challenger, la
 dérive. On peut y promouvoir le challenger, remettre en service une version précédente ou
@@ -546,7 +559,7 @@ docker compose --profile llm up -d       # assistant du chat (:8091) ; Ollama in
 ## Tests et qualité
 
 ```bash
-uv run pytest                                             # Python : 147 tests, sans réseau
+uv run pytest                                             # Python : 162 tests, sans réseau
 uv run ruff check packages && uv run ruff format --check packages
 uv run mypy packages/vigie_core/src packages/vigie_edge/src packages/vigie_agents/src packages/vigie_lab/src
 (cd web && npm run typecheck && npm test)

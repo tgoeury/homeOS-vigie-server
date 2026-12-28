@@ -4803,12 +4803,15 @@ version = "0.1.0"
 source = { editable = "packages/vigie_lab" }
 dependencies = [
     { name = "httpx" },
+    { name = "jsonschema" },
     { name = "mlflow" },
     { name = "onnx" },
+    { name = "paho-mqtt" },
     { name = "pandas" },
     { name = "prefect" },
     { name = "pyarrow" },
     { name = "pydantic-settings" },
+    { name = "pyyaml" },
     { name = "scikit-learn" },
     { name = "scipy" },
     { name = "skl2onnx" },
@@ -4819,12 +4822,15 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
+    { name = "jsonschema", specifier = ">=4.23" },
     { name = "mlflow", specifier = ">=3.0" },
     { name = "onnx", specifier = ">=1.16" },
+    { name = "paho-mqtt", specifier = ">=2.0" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "prefect", specifier = ">=3.9.0,<3.9.2" },
     { name = "pyarrow", specifier = ">=17" },
     { name = "pydantic-settings", specifier = ">=2.6" },
+    { name = "pyyaml", specifier = ">=6.0" },
     { name = "scikit-learn", specifier = ">=1.5" },
     { name = "scipy", specifier = ">=1.13" },
     { name = "skl2onnx", specifier = ">=1.17" },

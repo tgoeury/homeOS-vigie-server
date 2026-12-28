@@ -38,6 +38,8 @@ extend-exclude = [
     "packages/vigie_edge/src/vigie_edge/homeos_announce.py",
     "packages/vigie_edge/src/vigie_edge/homeos_config.py",
     "packages/vigie_edge/src/vigie_edge/homeos_profiles.py",
+    "packages/vigie_lab/src/vigie_lab/homeos_announce.py",
+    "packages/vigie_lab/src/vigie_lab/homeos_config.py",
 ]
 
 [tool.ruff.lint]
@@ -56,7 +58,7 @@ plugins = ["pydantic.mypy"]
 
 # SDK homeOS copiés tels quels depuis le portail (cf. extend-exclude de ruff).
 [[tool.mypy.overrides]]
-module = ["vigie_edge.homeos_config", "vigie_edge.homeos_profiles"]
+module = ["vigie_edge.homeos_config", "vigie_edge.homeos_profiles", "vigie_lab.homeos_config"]
 ignore_errors = true
 
 # Pile ML et MLOps sans annotations de types : on ne vérifie que notre propre code.
