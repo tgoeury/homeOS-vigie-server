@@ -6,7 +6,7 @@ import type { Discovered, Sensor, Source } from "../api/client";
 import { keys, useSensors, useSources } from "../api/hooks";
 import { ManualSensorForm } from "../components/ManualSensorForm";
 import { Badge, Button, Card, Empty, Field, Input, Notice, PageHeader, Query, SectionTitle, Select, Switch } from "../components/ui";
-import { formatAgo, KIND_LABELS } from "../lib/format";
+import { formatAgo, isLiveSource, KIND_LABELS } from "../lib/format";
 
 const SOURCE_TYPES = {
   datasette: {
@@ -24,6 +24,16 @@ const SOURCE_TYPES = {
       { key: "host", label: "Hôte du broker MQTT", placeholder: "192.168.1.10" },
       { key: "username", label: "Utilisateur", placeholder: "laisser vide si anonyme" },
       { key: "password", label: "Mot de passe", placeholder: "", secret: true },
+    ],
+  },
+  mqtt_topics: {
+    label: "MQTT, tous les messages",
+    hint: "N'importe quel message du broker : résultats des services homeOS, autre appareil… Pour être prévenu d'une erreur ou d'un silence.",
+    fields: [
+      { key: "host", label: "Hôte du broker MQTT", placeholder: "192.168.1.10" },
+      { key: "username", label: "Utilisateur", placeholder: "laisser vide si anonyme" },
+      { key: "password", label: "Mot de passe", placeholder: "", secret: true },
+      { key: "filter", label: "Topics proposés à la découverte", placeholder: "# (tous), ou homeos-events/#" },
     ],
   },
   sqlite_file: {
@@ -118,10 +128,11 @@ const CATEGORY_LABELS: Record<string, string> = {
   light: "Éclairage",
   environment: "Environnement",
   energy: "Énergie",
+  service: "Service",
   other: "Autre",
 };
 // Ordre d'affichage : la sécurité et les ouvertures d'abord.
-const CATEGORY_ORDER = ["security", "opening", "presence", "light", "environment", "energy", "other"];
+const CATEGORY_ORDER = ["security", "opening", "presence", "light", "environment", "energy", "service", "other"];
 
 function Discovery({ source, sources, onDone }: { source: Source; sources: Source[]; onDone: () => void }) {
   const client = useQueryClient();
@@ -133,7 +144,7 @@ function Discovery({ source, sources, onDone }: { source: Source; sources: Sourc
   });
   // Pour une source temps réel, l'historique vient d'une source à historique : on apparie
   // les séries par le nom de l'appareil Zigbee.
-  const historySource = source.type === "mqtt_z2m" ? sources.find((s) => s.type !== "mqtt_z2m") : undefined;
+  const historySource = source.type === "mqtt_z2m" ? sources.find((s) => !isLiveSource(s)) : undefined;
   const past = useQuery({
     queryKey: ["discover", historySource?.id],
     enabled: historySource !== undefined,
@@ -141,6 +152,7 @@ function Discovery({ source, sources, onDone }: { source: Source; sources: Sourc
       unwrap(api.GET("/api/v1/sources/{source_id}/discover", { params: { path: { source_id: historySource!.id } } })),
   });
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [search, setSearch] = useState("");
   const [progress, setProgress] = useState<string | null>(null);
 
   const draft = (series: Discovered): Draft => {
@@ -151,8 +163,8 @@ function Discovery({ source, sources, onDone }: { source: Source; sources: Sourc
     const base = match ?? series;
     return (
       drafts[series.key] ?? {
-        // Les mesures sont nombreuses (sondes, plantes) : on les choisit une à une.
-        selected: !series.stale && series.sensor_id == null && series.value_type === "binary",
+        // Mesures et messages du broker sont nombreux : on les choisit un à un.
+        selected: !series.stale && series.sensor_id == null && series.value_type === "binary" && series.category !== "service",
         name: base.suggested_name,
         room: base.suggested_room,
         kind: base.suggested_kind,
@@ -180,11 +192,12 @@ function Discovery({ source, sources, onDone }: { source: Source; sources: Sourc
               kind: d.kind as Sensor["kind"] as never,
               role: series.suggested_role as "target" | "context",
               invert: d.invert,
-              debounce_s: series.value_type === "numeric" ? 0 : 2,
+              debounce_s: series.value_type === "binary" && series.category !== "service" ? 2 : 0,
               enabled: true,
               backfill_source_id: d.history ? historySource!.id : null,
               backfill_key: d.history?.key ?? null,
-              value_type: series.value_type as "binary" | "numeric",
+              value_type: series.value_type as "binary" | "numeric" | "message",
+              value_map: series.suggested_value_map ?? null,
               unit: series.unit,
               category: series.category as never,
               description: "",
@@ -219,9 +232,14 @@ function Discovery({ source, sources, onDone }: { source: Source; sources: Sourc
           const fresh = list.filter((s) => s.sensor_id == null);
           const chosen = fresh.filter((s) => draft(s).selected);
           if (list.length === 0) return <p className="text-sm text-muted">Aucun capteur reconnu dans cette source. Utilisez « Paramétrer à la main ».</p>;
-          const ordered = [...list].sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category));
+          const needle = search.trim().toLowerCase();
+          const shown = needle ? list.filter((s) => `${s.key} ${draft(s).name}`.toLowerCase().includes(needle)) : list;
+          const ordered = [...shown].sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category));
           return (
             <>
+              {list.length > 12 && (
+                <Input className="mb-3 max-w-sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filtrer par nom ou topic" aria-label="Filtrer les capteurs proposés" />
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-sm">
                   <thead className="text-left text-xs text-muted">
@@ -278,7 +296,7 @@ function Discovery({ source, sources, onDone }: { source: Source; sources: Sourc
                                 ))}
                               </Select>
                             ) : (
-                              <span className="flex h-8 items-center text-xs text-ink-2">{series.category === "security" ? "Alerte systématique" : "Contexte"}</span>
+                              <span className="flex h-8 items-center text-xs text-ink-2">{series.category === "security" ? "Alerte systématique" : series.value_type === "message" ? "Arrivée des messages" : series.category === "service" ? "Règles seulement" : "Contexte"}</span>
                             )}
                           </td>
                           <td className="align-top">
@@ -314,7 +332,7 @@ function Discovery({ source, sources, onDone }: { source: Source; sources: Sourc
               )}
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <Button variant="primary" busy={add.isPending} disabled={chosen.length === 0} onClick={() => add.mutate(chosen)}>
-                  Suivre {chosen.length} {chosen.length > 1 ? "capteurs" : "capteur"} et importer l'historique
+                  Suivre {chosen.length} {chosen.length > 1 ? "capteurs" : "capteur"}{source.type !== "mqtt_topics" && " et importer l'historique"}
                 </Button>
                 {progress && <span className="text-sm text-muted">{progress}</span>}
               </div>
@@ -386,6 +404,8 @@ function SensorTable({ sensors, sources }: { sensors: Sensor[]; sources: Source[
               <td>
                 {sensor.value_type === "numeric" ? (
                   <span className="text-ink-2">Mesure{sensor.unit ? ` (${sensor.unit})` : ""}</span>
+                ) : sensor.value_type === "message" ? (
+                  <span className="text-ink-2">Messages</span>
                 ) : sensor.category !== "opening" && sensor.category !== "presence" ? (
                   <span className="text-ink-2">{CATEGORY_LABELS[sensor.category] ?? sensor.category}</span>
                 ) : (
@@ -405,7 +425,7 @@ function SensorTable({ sensors, sources }: { sensors: Sensor[]; sources: Source[
               </td>
               <td className="text-ink-2">{sourceName(sensor.source_id)}</td>
               <td className="text-right tabular-nums">
-                {sensor.value_type === "numeric" ? "—" : sensor.episode_count.toLocaleString("fr-FR")}
+                {sensor.value_type !== "binary" ? "—" : sensor.episode_count.toLocaleString("fr-FR")}
               </td>
               <td className="px-4">
                 <div className="flex justify-end">

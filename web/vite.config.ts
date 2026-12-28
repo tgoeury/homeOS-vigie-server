@@ -7,5 +7,5 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: { outDir: "../packages/vigie_edge/src/vigie_edge/static", emptyOutDir: true },
   server: { proxy: { "/api": "http://127.0.0.1:8090" } },
-  test: { environment: "node" },
+  test: { environment: "node", css: true },
 });

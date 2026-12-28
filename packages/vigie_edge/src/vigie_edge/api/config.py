@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from vigie_core.explain import format_measure, state_label
+from vigie_core.explain import format_duration, format_measure, state_label
 from vigie_core.rules import RuleSpec, StateCondition, parse_rule, sensor_ids_of
 from vigie_core.types import SensorKind
 
@@ -42,6 +42,7 @@ from vigie_edge.security import create_token, mask_secrets, merge_secrets
 from vigie_edge.services.runtime import Runtime, SourceStatus
 from vigie_edge.sources import SECRET_FIELDS, HistoryTableSource, build_source, parse_config
 from vigie_edge.sources.catalog import entry_for_key
+from vigie_edge.sources.mqtt_topics import key_error
 
 router = APIRouter(prefix="/api/v1")
 
@@ -214,6 +215,14 @@ def sensor_out(session: SessionDep, row: Sensor) -> SensorOut:
     if row.value_type == "numeric":
         out.state_label = format_measure(row.value, row.unit)
         return out
+    if row.value_type == "message":
+        seen = row.last_seen_ts
+        out.state_label = (
+            "aucun message"
+            if seen is None
+            else f"reçu il y a {format_duration(time.time() - seen)}"
+        )
+        return out
     out.state_label = state_label(SensorKind(row.kind), row.state, row.category)
     out.episode_count = (
         session.scalar(select(func.count(Episode.id)).where(Episode.sensor_id == row.id)) or 0
@@ -238,7 +247,16 @@ def list_sensors(session: SessionDep, _: AppDep) -> list[SensorOut]:
 async def create_sensor(
     body: SensorIn, runtime: RuntimeDep, session: SessionDep, token: AdminDep
 ) -> SensorOut:
-    _get_source(session, body.source_id)
+    source = _get_source(session, body.source_id)
+    error = None
+    if source.type == "mqtt_topics":
+        error = key_error(body.external_key, body.value_type)
+    elif body.value_type == "message":
+        error = "Suivre l'arrivée des messages demande une source « MQTT, tous les messages »"
+    if error is not None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, error)
+    if body.value_type == "message":
+        body.category = "service"
     if body.category == "security" and body.value_type != "binary":
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, "Un capteur de sécurité est binaire"

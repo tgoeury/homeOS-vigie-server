@@ -977,7 +977,7 @@ export interface components {
          */
         "AllCondition-Input": {
             /** Items */
-            items: (components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Input"] | components["schemas"]["AnyCondition-Input"] | components["schemas"]["NotCondition-Input"])[];
+            items: (components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["SilenceCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Input"] | components["schemas"]["AnyCondition-Input"] | components["schemas"]["NotCondition-Input"])[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -990,7 +990,7 @@ export interface components {
          */
         "AllCondition-Output": {
             /** Items */
-            items: (components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Output"] | components["schemas"]["AnyCondition-Output"] | components["schemas"]["NotCondition-Output"])[];
+            items: (components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["SilenceCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Output"] | components["schemas"]["AnyCondition-Output"] | components["schemas"]["NotCondition-Output"])[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1013,7 +1013,7 @@ export interface components {
          */
         "AnyCondition-Input": {
             /** Items */
-            items: (components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Input"] | components["schemas"]["AnyCondition-Input"] | components["schemas"]["NotCondition-Input"])[];
+            items: (components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["SilenceCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Input"] | components["schemas"]["AnyCondition-Input"] | components["schemas"]["NotCondition-Input"])[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1026,7 +1026,7 @@ export interface components {
          */
         "AnyCondition-Output": {
             /** Items */
-            items: (components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Output"] | components["schemas"]["AnyCondition-Output"] | components["schemas"]["NotCondition-Output"])[];
+            items: (components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["SilenceCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Output"] | components["schemas"]["AnyCondition-Output"] | components["schemas"]["NotCondition-Output"])[];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1151,6 +1151,7 @@ export interface components {
             suggested_role: string;
             /** Suggested Room */
             suggested_room: string;
+            suggested_value_map?: components["schemas"]["ValueMapIn"] | null;
             /** Type Label */
             type_label: string;
             /** Unit */
@@ -1447,7 +1448,7 @@ export interface components {
          */
         "NotCondition-Input": {
             /** Item */
-            item: components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Input"] | components["schemas"]["AnyCondition-Input"] | components["schemas"]["NotCondition-Input"];
+            item: components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["SilenceCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Input"] | components["schemas"]["AnyCondition-Input"] | components["schemas"]["NotCondition-Input"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1460,7 +1461,7 @@ export interface components {
          */
         "NotCondition-Output": {
             /** Item */
-            item: components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Output"] | components["schemas"]["AnyCondition-Output"] | components["schemas"]["NotCondition-Output"];
+            item: components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["SilenceCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Output"] | components["schemas"]["AnyCondition-Output"] | components["schemas"]["NotCondition-Output"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1607,7 +1608,7 @@ export interface components {
              */
             version: 2;
             /** When */
-            when: components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Input"] | components["schemas"]["AnyCondition-Input"] | components["schemas"]["NotCondition-Input"];
+            when: components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["SilenceCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Input"] | components["schemas"]["AnyCondition-Input"] | components["schemas"]["NotCondition-Input"];
         };
         /**
          * RuleSpec
@@ -1645,7 +1646,7 @@ export interface components {
              */
             version: 2;
             /** When */
-            when: components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Output"] | components["schemas"]["AnyCondition-Output"] | components["schemas"]["NotCondition-Output"];
+            when: components["schemas"]["StateCondition"] | components["schemas"]["MeasureCondition"] | components["schemas"]["SilenceCondition"] | components["schemas"]["OutdoorTempCondition"] | components["schemas"]["RainCondition"] | components["schemas"]["TimeCondition"] | components["schemas"]["AllCondition-Output"] | components["schemas"]["AnyCondition-Output"] | components["schemas"]["NotCondition-Output"];
         };
         /** SensorIn */
         SensorIn: {
@@ -1655,11 +1656,11 @@ export interface components {
             backfill_source_id?: number | null;
             /**
              * Category
-             * @description security : règle de menace créée, hors modèle et modes
+             * @description security : règle de menace créée ; service : résultat d'une tâche. Toutes deux hors modèle et modes
              * @default other
              * @enum {string}
              */
-            category: "opening" | "presence" | "security" | "light" | "environment" | "energy" | "other";
+            category: "opening" | "presence" | "security" | "light" | "environment" | "energy" | "service" | "other";
             /**
              * Debounce S
              * @default 2
@@ -1704,11 +1705,11 @@ export interface components {
             value_map?: components["schemas"]["ValueMapIn"] | null;
             /**
              * Value Type
-             * @description numeric : mesure continue, pour les règles seulement
+             * @description numeric : mesure continue ; message : seule l'arrivée compte
              * @default binary
              * @enum {string}
              */
-            value_type: "binary" | "numeric";
+            value_type: "binary" | "numeric" | "message";
         };
         /**
          * SensorKind
@@ -1771,7 +1772,7 @@ export interface components {
         /** SensorPatch */
         SensorPatch: {
             /** Category */
-            category?: ("opening" | "presence" | "security" | "light" | "environment" | "energy" | "other") | null;
+            category?: ("opening" | "presence" | "security" | "light" | "environment" | "energy" | "service" | "other") | null;
             /** Debounce S */
             debounce_s?: number | null;
             /** Description */
@@ -1831,6 +1832,24 @@ export interface components {
             since: number | null;
             /** Version */
             version: string;
+        };
+        /**
+         * SilenceCondition
+         * @description Au moins un des capteurs n'a rien envoyé depuis longtemps (« aucun message depuis »).
+         */
+        SilenceCondition: {
+            /**
+             * For S
+             * @description rien reçu depuis au moins
+             */
+            for_s: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "silence";
+            /** Sensor Ids */
+            sensor_ids: number[];
         };
         /** SourceIn */
         SourceIn: {

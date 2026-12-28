@@ -293,3 +293,19 @@ def test_migration_keeps_existing_rows(tmp_path: Path) -> None:
         kept = connection.exec_driver_sql("SELECT action FROM audit_log").scalar()
     assert kept == "essai"
     assert Alert.__table__.c.homeos_profile_id.nullable
+
+
+def test_page_renders_when_portal_down(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Page web : balise du sélecteur de profil si le portail est configuré, même injoignable."""
+    from vigie_edge.main import create_app
+
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<html><head></head><body>Vigie</body></html>")
+    monkeypatch.setenv("HOMEOS_PORTAL_URL", "http://127.0.0.1:9")
+    cfg = EdgeSettings(data_dir=tmp_path / "data", background=False, static_dir=tmp_path)
+    with TestClient(create_app(cfg)) as web:
+        page = web.get("/rules")
+        assert page.status_code == 200 and "Vigie" in page.text
+        assert "profile-picker.js" in page.text and 'data-service="vigie"' in page.text
+        monkeypatch.delenv("HOMEOS_PORTAL_URL")
+        assert "profile-picker.js" not in web.get("/").text

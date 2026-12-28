@@ -10,11 +10,11 @@ from pathlib import Path
 
 import structlog
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
-from vigie_edge import __version__, homeos_announce
+from vigie_edge import __version__, homeos_announce, homeos_profiles
 from vigie_edge.api import config, live, mlops
 from vigie_edge.services.runtime import Runtime
 from vigie_edge.settings import EdgeSettings, get_settings
@@ -97,13 +97,18 @@ def create_app(cfg: EdgeSettings | None = None) -> FastAPI:
         app.mount("/assets", StaticFiles(directory=static / "assets"), name="assets")
 
         @app.get("/{path:path}", include_in_schema=False)
-        def spa(path: str) -> FileResponse:
+        def spa(path: str) -> Response:
             # Toute route inconnue rend la SPA, qui gère sa propre navigation.
             if path.startswith("api/"):
                 raise HTTPException(404, "Route inconnue")
             candidate = (static / path).resolve()
             if path and candidate.is_file() and static.resolve() in candidate.parents:
                 return FileResponse(candidate)
-            return FileResponse(static / "index.html")
+            # Sélecteur de profil du portail (vide sans HOMEOS_PORTAL_URL) : il donne le thème.
+            page = (static / "index.html").read_text(encoding="utf-8")
+            tag = homeos_profiles.picker_tag("vigie")
+            return HTMLResponse(
+                page.replace("</head>", f"    {tag}\n  </head>", 1) if tag else page
+            )
 
     return app

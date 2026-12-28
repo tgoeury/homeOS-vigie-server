@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Any, Literal
 
 import aiomqtt
@@ -28,6 +28,7 @@ from vigie_edge.sources.catalog import lookup
 class MqttZ2MSource:
     mode: Literal["poll", "stream"] = "stream"
     poll_s = 0.0
+    on_ready: Callable[[], None] | None = None
 
     def __init__(self, config: MqttZ2MConfig) -> None:
         self._config = config
@@ -123,6 +124,8 @@ class MqttZ2MSource:
         async with self._client() as client:
             for friendly in wanted:
                 await client.subscribe(f"{base}/{friendly}")
+            if self.on_ready is not None:
+                self.on_ready()
             async for message in client.messages:
                 if message.retain:
                     continue

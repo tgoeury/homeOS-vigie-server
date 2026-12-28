@@ -11,6 +11,7 @@ from vigie_edge.sources.base import (
     ConnectionReport,
     DatasetteConfig,
     DiscoveredSeries,
+    MqttTopicsConfig,
     MqttZ2MConfig,
     RawPoint,
     SourceConfig,
@@ -18,6 +19,7 @@ from vigie_edge.sources.base import (
     SqliteFileConfig,
 )
 from vigie_edge.sources.history_table import DatasetteSource, HistoryTableSource, SqliteFileSource
+from vigie_edge.sources.mqtt_topics import MqttTopicsSource
 from vigie_edge.sources.mqtt_z2m import MqttZ2MSource
 
 _ADAPTER: TypeAdapter[SourceConfig] = TypeAdapter(SourceConfig)
@@ -32,6 +34,8 @@ def build_source(config: SourceConfig) -> SourceConnector:
         return DatasetteSource(config)
     if isinstance(config, SqliteFileConfig):
         return SqliteFileSource(config)
+    if isinstance(config, MqttTopicsConfig):
+        return MqttTopicsSource(config)
     return MqttZ2MSource(config)
 
 
@@ -42,6 +46,8 @@ __all__ = [
     "DatasetteSource",
     "DiscoveredSeries",
     "HistoryTableSource",
+    "MqttTopicsConfig",
+    "MqttTopicsSource",
     "MqttZ2MConfig",
     "MqttZ2MSource",
     "RawPoint",

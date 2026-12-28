@@ -276,6 +276,7 @@ class Runtime:
                 raise
             except Exception as exc:
                 status.ok, status.message = False, str(exc) or exc.__class__.__name__
+                self.engine.set_link(source_id, False)
                 metrics.SOURCE_UP.labels(source=name).set(0)
                 log.warning("source.error", source=name, error=status.message)
             finally:
@@ -292,7 +293,8 @@ class Runtime:
             if rt.source_id == source_id and rt.enabled
         }
 
-    def _mark_ok(self, name: str, status: SourceStatus, seen: bool) -> None:
+    def _mark_ok(self, source_id: int, name: str, status: SourceStatus, seen: bool) -> None:
+        self.engine.set_link(source_id, True)
         status.ok, status.message = True, "à jour"
         metrics.SOURCE_UP.labels(source=name).set(1)
         if seen:
@@ -349,7 +351,7 @@ class Runtime:
                     await asyncio.to_thread(self.engine.ingest_many, sensor_id, pts)
                 self.engine.mark_synced(rt.id for rt in fresh.values())
                 seen = seen or bool(points)
-            self._mark_ok(name, status, seen)
+            self._mark_ok(source_id, name, status, seen)
             await asyncio.sleep(connector.poll_s)
 
     async def _stream(
@@ -357,16 +359,17 @@ class Runtime:
     ) -> None:
         sensors = self._sensors_of(source_id)
         if not sensors:
-            self._mark_ok(name, status, False)
+            self._mark_ok(source_id, name, status, False)
             await asyncio.sleep(3600)  # relancée par restart_sources() dès qu'un capteur arrive
             return
         await self.catch_up(source_id)
-        self._mark_ok(name, status, False)
+        # « À jour » une fois abonné : un broker injoignable ne doit pas l'être un instant.
+        connector.on_ready = lambda: self._mark_ok(source_id, name, status, False)
         async for point in connector.stream(list(sensors)):
             rt = sensors.get(point.key)
             if rt is not None:
-                await asyncio.to_thread(self.engine.ingest, rt.id, point.ts, point.value)
-                self._mark_ok(name, status, True)
+                await asyncio.to_thread(self.engine.receive, rt.id, point)
+                self._mark_ok(source_id, name, status, True)
         raise ConnectionError("flux interrompu")
 
     async def catch_up(self, source_id: int) -> int:
@@ -652,7 +655,9 @@ class Runtime:
                     "description": descriptions.get(rt.id, ""),
                 }
                 for rt in sorted(self.engine.sensors.values(), key=lambda r: r.label.lower())
-                if rt.enabled and (rt.role != SensorRole.CONTEXT or rt.numeric)
+                if rt.enabled
+                and rt.value_type != "message"
+                and (rt.role != SensorRole.CONTEXT or rt.numeric)
             ],
             "episodes": [
                 {"sensor_name": names.get(sid, "?"), "start_ts": start, "end_ts": end}

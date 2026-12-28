@@ -8,6 +8,7 @@ import { useAppState } from "./api/hooks";
 import { ThemeToggle } from "./components/ThemeToggle";
 import "./index.css";
 import { subscribe } from "./lib/stream";
+import { followProfile } from "./lib/theme";
 import { Dashboard } from "./pages/Dashboard";
 import { Login } from "./pages/Login";
 import { Mlops } from "./pages/Mlops";
@@ -38,7 +39,7 @@ function Layout() {
     <div className="min-h-dvh md:pl-56">
       <nav
         aria-label="Navigation principale"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface md:inset-y-0 md:right-auto md:w-56 md:flex-col md:border-r md:border-t-0 md:p-3"
+        className="sidebar fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface md:inset-y-0 md:right-auto md:w-56 md:flex-col md:border-r md:border-t-0 md:p-3"
       >
         <div className="hidden items-center gap-2 px-3 pb-4 pt-2 md:flex">
           <ShieldCheck className="size-5 text-accent" aria-hidden />
@@ -117,6 +118,7 @@ function App() {
   return authed ? <RouterProvider router={router} /> : <Login />;
 }
 
+followProfile();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

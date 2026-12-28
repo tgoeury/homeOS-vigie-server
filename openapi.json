@@ -252,6 +252,7 @@
                   "not": "#/components/schemas/NotCondition-Input",
                   "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
                   "raining": "#/components/schemas/RainCondition",
+                  "silence": "#/components/schemas/SilenceCondition",
                   "state": "#/components/schemas/StateCondition",
                   "time": "#/components/schemas/TimeCondition"
                 },
@@ -263,6 +264,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/MeasureCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/SilenceCondition"
                 },
                 {
                   "$ref": "#/components/schemas/OutdoorTempCondition"
@@ -314,6 +318,7 @@
                   "not": "#/components/schemas/NotCondition-Output",
                   "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
                   "raining": "#/components/schemas/RainCondition",
+                  "silence": "#/components/schemas/SilenceCondition",
                   "state": "#/components/schemas/StateCondition",
                   "time": "#/components/schemas/TimeCondition"
                 },
@@ -325,6 +330,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/MeasureCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/SilenceCondition"
                 },
                 {
                   "$ref": "#/components/schemas/OutdoorTempCondition"
@@ -406,6 +414,7 @@
                   "not": "#/components/schemas/NotCondition-Input",
                   "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
                   "raining": "#/components/schemas/RainCondition",
+                  "silence": "#/components/schemas/SilenceCondition",
                   "state": "#/components/schemas/StateCondition",
                   "time": "#/components/schemas/TimeCondition"
                 },
@@ -417,6 +426,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/MeasureCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/SilenceCondition"
                 },
                 {
                   "$ref": "#/components/schemas/OutdoorTempCondition"
@@ -468,6 +480,7 @@
                   "not": "#/components/schemas/NotCondition-Output",
                   "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
                   "raining": "#/components/schemas/RainCondition",
+                  "silence": "#/components/schemas/SilenceCondition",
                   "state": "#/components/schemas/StateCondition",
                   "time": "#/components/schemas/TimeCondition"
                 },
@@ -479,6 +492,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/MeasureCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/SilenceCondition"
                 },
                 {
                   "$ref": "#/components/schemas/OutdoorTempCondition"
@@ -817,6 +833,16 @@
           "suggested_room": {
             "title": "Suggested Room",
             "type": "string"
+          },
+          "suggested_value_map": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueMapIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type_label": {
             "title": "Type Label",
@@ -1554,6 +1580,7 @@
                 "not": "#/components/schemas/NotCondition-Input",
                 "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
                 "raining": "#/components/schemas/RainCondition",
+                "silence": "#/components/schemas/SilenceCondition",
                 "state": "#/components/schemas/StateCondition",
                 "time": "#/components/schemas/TimeCondition"
               },
@@ -1565,6 +1592,9 @@
               },
               {
                 "$ref": "#/components/schemas/MeasureCondition"
+              },
+              {
+                "$ref": "#/components/schemas/SilenceCondition"
               },
               {
                 "$ref": "#/components/schemas/OutdoorTempCondition"
@@ -1612,6 +1642,7 @@
                 "not": "#/components/schemas/NotCondition-Output",
                 "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
                 "raining": "#/components/schemas/RainCondition",
+                "silence": "#/components/schemas/SilenceCondition",
                 "state": "#/components/schemas/StateCondition",
                 "time": "#/components/schemas/TimeCondition"
               },
@@ -1623,6 +1654,9 @@
               },
               {
                 "$ref": "#/components/schemas/MeasureCondition"
+              },
+              {
+                "$ref": "#/components/schemas/SilenceCondition"
               },
               {
                 "$ref": "#/components/schemas/OutdoorTempCondition"
@@ -1979,6 +2013,7 @@
                 "not": "#/components/schemas/NotCondition-Input",
                 "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
                 "raining": "#/components/schemas/RainCondition",
+                "silence": "#/components/schemas/SilenceCondition",
                 "state": "#/components/schemas/StateCondition",
                 "time": "#/components/schemas/TimeCondition"
               },
@@ -1990,6 +2025,9 @@
               },
               {
                 "$ref": "#/components/schemas/MeasureCondition"
+              },
+              {
+                "$ref": "#/components/schemas/SilenceCondition"
               },
               {
                 "$ref": "#/components/schemas/OutdoorTempCondition"
@@ -2078,6 +2116,7 @@
                 "not": "#/components/schemas/NotCondition-Output",
                 "outdoor_temp": "#/components/schemas/OutdoorTempCondition",
                 "raining": "#/components/schemas/RainCondition",
+                "silence": "#/components/schemas/SilenceCondition",
                 "state": "#/components/schemas/StateCondition",
                 "time": "#/components/schemas/TimeCondition"
               },
@@ -2089,6 +2128,9 @@
               },
               {
                 "$ref": "#/components/schemas/MeasureCondition"
+              },
+              {
+                "$ref": "#/components/schemas/SilenceCondition"
               },
               {
                 "$ref": "#/components/schemas/OutdoorTempCondition"
@@ -2144,7 +2186,7 @@
           },
           "category": {
             "default": "other",
-            "description": "security : règle de menace créée, hors modèle et modes",
+            "description": "security : règle de menace créée ; service : résultat d'une tâche. Toutes deux hors modèle et modes",
             "enum": [
               "opening",
               "presence",
@@ -2152,6 +2194,7 @@
               "light",
               "environment",
               "energy",
+              "service",
               "other"
             ],
             "title": "Category",
@@ -2228,10 +2271,11 @@
           },
           "value_type": {
             "default": "binary",
-            "description": "numeric : mesure continue, pour les règles seulement",
+            "description": "numeric : mesure continue ; message : seule l'arrivée compte",
             "enum": [
               "binary",
-              "numeric"
+              "numeric",
+              "message"
             ],
             "title": "Value Type",
             "type": "string"
@@ -2428,6 +2472,7 @@
                   "light",
                   "environment",
                   "energy",
+                  "service",
                   "other"
                 ],
                 "type": "string"
@@ -2642,6 +2687,37 @@
           "shadow_alerts_labelled_normal"
         ],
         "title": "ShadowComparison",
+        "type": "object"
+      },
+      "SilenceCondition": {
+        "description": "Au moins un des capteurs n'a rien envoyé depuis longtemps (« aucun message depuis »).",
+        "properties": {
+          "for_s": {
+            "description": "rien reçu depuis au moins",
+            "minimum": 60.0,
+            "title": "For S",
+            "type": "integer"
+          },
+          "op": {
+            "const": "silence",
+            "title": "Op",
+            "type": "string"
+          },
+          "sensor_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Sensor Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "op",
+          "sensor_ids",
+          "for_s"
+        ],
+        "title": "SilenceCondition",
         "type": "object"
       },
       "SourceIn": {

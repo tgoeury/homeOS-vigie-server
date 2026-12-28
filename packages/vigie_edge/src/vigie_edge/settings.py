@@ -40,6 +40,7 @@ CONFIG_SCHEMA: dict[str, Any] = {
             "Fuseau du logement, au format IANA (Europe/Paris) : heures des règles et des "
             "habitudes.",
             minLength=1,
+            **{"x-homeos-shared": "logement.fuseau"},  # pré-rempli par le portail homeOS
         ),
         "log_level": _prop(
             "string",
@@ -67,6 +68,7 @@ CONFIG_SCHEMA: dict[str, Any] = {
             "Adresse de l'assistant du chat",
             "Service vigie_agents, facultatif (ex. http://192.168.1.50:8091). Vide : le chat "
             "ne comprend que les commandes.",
+            examples=["http://192.168.1.50:8091"],
         ),
         "agents_token": _prop(
             "string",

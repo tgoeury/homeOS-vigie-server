@@ -43,6 +43,7 @@ from vigie_core.features import (
 from vigie_core.habit import HabitProfile
 from vigie_core.history import HouseHistory
 from vigie_core.rules import (
+    Heard,
     RuleContext,
     RuleSpec,
     RuleTracker,
@@ -51,6 +52,7 @@ from vigie_core.rules import (
     measure_sensor_ids,
     parse_rule,
     sensor_ids_of,
+    silent_witnesses,
 )
 from vigie_core.signal import Debouncer, Transition, ValueMap, normalize, to_float
 from vigie_core.types import ObservationKind, SensorKind, SensorRole
@@ -71,6 +73,7 @@ from vigie_edge.db.models import (
     Sensor,
     Weather,
 )
+from vigie_edge.sources.base import RawPoint
 
 log = structlog.get_logger(__name__)
 
@@ -82,6 +85,8 @@ REPLAY_TICK_S = 900.0
 REPLAY_MAX_TICKS = 96
 OVERRIDE_DEDUPE_S = 30.0
 RULES_PERIOD_S = 30.0
+# Catégories hors du modèle, des modes et des habitudes.
+RULES_ONLY = ("security", "service")
 ASK_LABEL = " Normal ou anormal ?"
 ASK_SEEN = " Répondez « vu » pour en accuser réception."
 
@@ -126,6 +131,12 @@ class SensorRuntime:
     series: deque[tuple[float, float]] = field(default_factory=deque)
     stored_ts: float = 0.0  # dernier relevé écrit en base
     room: str = ""
+    created: float = 0.0
+
+    @property
+    def last_news(self) -> float:
+        """Dernier message ; jamais entendu : l'ajout du capteur sert de départ."""
+        return self.last_seen if self.last_seen is not None else self.created
 
     @property
     def label(self) -> str:
@@ -138,8 +149,8 @@ class SensorRuntime:
 
     @property
     def in_model(self) -> bool:
-        """Suivi par le modèle et les modes. Mesures et capteurs de sécurité : règles seulement."""
-        return not self.numeric and self.category != "security"
+        """Suivi par le modèle et les modes. Mesures, messages, sécurité, services : règles."""
+        return self.value_type == "binary" and self.category not in RULES_ONLY
 
 
 @dataclass(slots=True)
@@ -203,6 +214,8 @@ class Engine:
         # Au-delà du délai de silence après le démarrage, un capteur jamais rattrapé (source
         # d'historique en panne) est jugé sur son dernier relevé connu.
         self._started_at = time.time()
+        # Liaison de chaque source : (établie, depuis quand). Absente : jamais établie ni refusée.
+        self.links: dict[int, tuple[bool, float]] = {}
         self._outbox: list[dict[str, Any]] = []
         # Bundles du lab : `bundle` décide, `shadow` score sans alerter (challenger).
         self.bundle: BundleScorer | None = None
@@ -258,14 +271,14 @@ class Engine:
 
     def _register(self, session: Session, row: Sensor) -> SensorRuntime:
         kind, role = SensorKind(row.kind), SensorRole(row.role)
-        if row.value_type == "numeric":
+        if row.value_type != "binary":
             return self._register_measure(session, row, kind, role)
         episodes = session.execute(
             select(Episode.start_ts, Episode.end_ts, Episode.id)
             .where(Episode.sensor_id == row.id)
             .order_by(Episode.start_ts)
         ).all()
-        if row.category == "security":
+        if row.category in RULES_ONLY:
             self.history.remove_sensor(row.id)  # règles seulement : hors des habitudes
         else:
             self.history.set_sensor(row.id, kind, role)
@@ -292,6 +305,7 @@ class Engine:
             confirmed=row.state != 1,
             value_map=_value_map(row.value_map),
             category=row.category,
+            created=row.created_at,
         )
         self.sensors[row.id] = rt
         return rt
@@ -299,7 +313,7 @@ class Engine:
     def _register_measure(
         self, session: Session, row: Sensor, kind: SensorKind, role: SensorRole
     ) -> SensorRuntime:
-        """Capteur de mesure : hors de l'historique d'épisodes et du modèle."""
+        """Capteur de mesure ou de messages : hors de l'historique d'épisodes et du modèle."""
         self.history.remove_sensor(row.id)
         since = (row.value_ts or 0.0) - SERIES_KEEP_S
         readings = session.execute(
@@ -320,7 +334,9 @@ class Engine:
             debouncer=Debouncer(0.0, None),
             last_seen=row.last_seen_ts,
             cursor=row.cursor_ts,
-            value_type="numeric",
+            value_type=row.value_type,
+            category=row.category,
+            created=row.created_at,
             unit=row.unit,
             value=row.value,
             value_ts=row.value_ts,
@@ -348,6 +364,8 @@ class Engine:
                 return
             previous = self.sensors.get(sensor_id)
             rt = self._register(session, row)
+            if previous is not None and (previous.last_seen or 0.0) > (rt.last_seen or 0.0):
+                rt.last_seen, rt.dirty = previous.last_seen, True  # pas encore écrit en base
             if previous is not None and previous.invert == rt.invert:
                 rt.debouncer = previous.debouncer  # garder un candidat en cours
                 rt.confirmed = previous.confirmed
@@ -385,6 +403,32 @@ class Engine:
     def ingest(self, sensor_id: int, ts: float, raw: Any, now: float | None = None) -> None:
         self.ingest_many(sensor_id, [(ts, raw)], now)
 
+    def set_link(self, source_id: int, up: bool, now: float | None = None) -> None:
+        """Liaison d'une source établie ou coupée. Seul un changement est daté."""
+        with self._lock:
+            known = self.links.get(source_id)
+            if known is None or known[0] != up:
+                self.links[source_id] = (up, now if now is not None else time.time())
+
+    def receive(self, sensor_id: int, point: RawPoint, now: float | None = None) -> int:
+        """Point d'un flux. Un message retenu est relu à chaque connexion : déjà connu, il
+        confirme l'état ; sans date, il ne vaut que pour l'état, pas comme signe de vie."""
+        with self._lock:
+            rt = self.sensors.get(sensor_id)
+            if rt is None:
+                return 0
+            if point.retained and point.dated and point.ts <= (rt.last_seen or 0.0):
+                rt.confirmed = True
+                return 0
+            if point.dated:
+                return self.ingest_many(sensor_id, [(point.ts, point.value)], now)
+            if rt.value_type != "binary":
+                return 0
+            seen, cursor = rt.last_seen, rt.cursor
+            applied = self.ingest_many(sensor_id, [(point.ts, point.value)], now)
+            rt.last_seen, rt.cursor = seen, cursor
+            return applied
+
     def ingest_many(
         self, sensor_id: int, points: Iterable[tuple[float, Any]], now: float | None = None
     ) -> int:
@@ -397,10 +441,16 @@ class Engine:
                 return 0
             if rt.numeric:
                 return self._ingest_measures(rt, points, now)
+            if rt.value_type == "message":  # seule l'arrivée compte
+                rt.last_seen = max([rt.last_seen or 0.0, *(ts for ts, _ in points)])
+                rt.dirty = True
+                return 0
             with self._sf() as session:
                 for ts, raw in points:
                     state = normalize(raw, rt.invert, rt.value_map)
                     if state is None:
+                        if rt.category == "service":  # valeur imprévue, mais il a parlé
+                            rt.last_seen, rt.dirty = max(rt.last_seen or 0.0, ts), True
                         continue
                     rt.last_seen = max(rt.last_seen or 0.0, ts)
                     rt.confirmed = True
@@ -418,6 +468,9 @@ class Engine:
                     for tr in rt.debouncer.feed(ts, state):
                         # Le tout premier point fixe l'état : ce n'est pas un évènement vécu.
                         applied += self._apply(session, rt, tr, live and not first_point, now)
+                    if first_point and state == 0 and rt.category == "service":
+                        # « En ordre » dès le premier résultat, sans attendre une erreur.
+                        self._apply(session, rt, Transition(ts, 0), False, now)
                 session.commit()
                 self._flush_events()
         return applied
@@ -790,24 +843,37 @@ class Engine:
             if rt.enabled and not rt.importing and rt.confirmed
         }
         point = self.weather.at(now)
-        binary = {sid: rt for sid, rt in usable.items() if not rt.numeric}
+        binary = {sid: rt for sid, rt in usable.items() if rt.value_type == "binary"}
         ctx = RuleContext(
             now_local=datetime.fromtimestamp(now, tz),
             sensors={
                 sid: SensorSnapshot(sid, rt.state, rt.state_since) for sid, rt in binary.items()
             },
             # Une condition sans capteur nommé vise les capteurs surveillés, pas le contexte.
-            watched=frozenset(sid for sid, rt in binary.items() if rt.role != SensorRole.CONTEXT),
+            watched=frozenset(
+                sid
+                for sid, rt in binary.items()
+                if rt.role != SensorRole.CONTEXT and rt.category != "service"
+            ),
             weather=WeatherNow(point.temp_c, point.raining) if point else None,
             measures={sid: tuple(rt.series) for sid, rt in usable.items() if rt.numeric},
             measure_max_age_s=self._settings().alerts.silence_after_s,
+            # Un état non confirmé n'empêche pas de savoir depuis quand le capteur se tait.
+            heard={
+                rt.id: Heard(rt.last_news, self._link_since(rt.source_id))
+                for rt in self.sensors.values()
+                if rt.enabled and not rt.importing
+            },
         )
         for rule_id, name, spec in list(self._rules):
             tracker = self._rule_trackers[rule_id][1]
             fired = False
             for firing in tracker.step(rule_id, spec, prev_local=prev_local, ctx=ctx):
+                silent = silent_witnesses(spec, ctx)
                 witnesses = [
-                    (usable[sid], since) for sid, since in firing.witnesses if sid in usable
+                    (self.sensors[sid], since)
+                    for sid, since in firing.witnesses
+                    if sid in self.sensors
                 ]
                 named = [
                     self.sensors[sid] for sid in sorted(sensor_ids_of(spec)) if sid in self.sensors
@@ -820,7 +886,12 @@ class Engine:
                 text = rule_alert_text(
                     name=name,
                     severity=spec.severity,
-                    lines=[self._describe_sensor(rt, since, now) for rt, since in witnesses],
+                    lines=[
+                        self._describe_silence(rt, now)
+                        if (rt.id, since) in silent
+                        else self._describe_sensor(rt, since, now)
+                        for rt, since in witnesses
+                    ],
                     ts=now,
                     tz=tz,
                     temp_c=point.temp_c if point else None,
@@ -846,6 +917,20 @@ class Engine:
                         row.enabled = False
                         self._rules = [r for r in self._rules if r[0] != rule_id]
         self._last_rules_eval = now
+
+    def _link_since(self, source_id: int) -> float:
+        link = self.links.get(source_id)
+        return link[1] if link is not None else self._started_at
+
+    def _describe_silence(self, rt: SensorRuntime, now: float) -> str:
+        age = format_duration(now - rt.last_news)
+        text = (
+            f"{rt.label} : aucun message reçu depuis son ajout ({age})"
+            if rt.last_seen is None
+            else f"{rt.label} : aucun message depuis {age}"
+        )
+        link = self.links.get(rt.source_id)
+        return text + (", source injoignable." if link is not None and not link[0] else ".")
 
     def _describe_sensor(self, rt: SensorRuntime, since: float | None, now: float) -> str:
         label = (

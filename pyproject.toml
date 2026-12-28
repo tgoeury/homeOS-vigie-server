@@ -35,6 +35,7 @@ line-length = 100
 target-version = "py312"
 # SDK homeOS copiés tels quels depuis le portail : ni retouchés, ni reformatés ici.
 extend-exclude = [
+    "packages/vigie_edge/src/vigie_edge/homeos_announce.py",
     "packages/vigie_edge/src/vigie_edge/homeos_config.py",
     "packages/vigie_edge/src/vigie_edge/homeos_profiles.py",
 ]

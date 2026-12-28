@@ -11,7 +11,7 @@ import asyncio
 import json
 import sqlite3
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Any, Literal
 
 import httpx
@@ -34,6 +34,7 @@ PAGE = 1000  # plafond de lignes par réponse de Datasette
 class HistoryTableSource:
     mode: Literal["poll", "stream"] = "poll"
     poll_s: float = 15.0
+    on_ready: Callable[[], None] | None = None  # réservé aux flux
     history_table = "history"
     cache_table = "cache"
 

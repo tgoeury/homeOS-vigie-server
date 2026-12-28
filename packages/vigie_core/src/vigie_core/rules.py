@@ -7,6 +7,8 @@ Format v2 (`RuleSpec`) : une condition logique, arbre de `all` (ET), `any` (OU) 
                    éventuellement maintenu depuis plus de `for_s` secondes ;
 - `measure`      : la valeur d'un capteur de mesure (en dessous, au-dessus, dans ou hors
                    d'une plage), éventuellement depuis plus de `for_s` secondes ;
+- `silence`      : un ou plusieurs capteurs dont plus rien n'arrive depuis `for_s` secondes
+                   (sonde à plat, sauvegarde qui n'a pas tourné) ;
 - `outdoor_temp` : la température extérieure (en dessous, au-dessus) ;
 - `raining`      : la pluie ;
 - `time`         : une plage horaire locale, qui peut enjamber minuit.
@@ -126,6 +128,14 @@ class MeasureCondition(BaseModel):
         return inside if self.cmp == "between" else not inside
 
 
+class SilenceCondition(BaseModel):
+    """Au moins un des capteurs n'a rien envoyé depuis longtemps (« aucun message depuis »)."""
+
+    op: Literal["silence"]
+    sensor_ids: list[int] = Field(min_length=1)
+    for_s: int = Field(ge=60, description="rien reçu depuis au moins")
+
+
 class OutdoorTempCondition(BaseModel):
     op: Literal["outdoor_temp"]
     cmp: Literal["below", "above"]
@@ -172,6 +182,7 @@ class NotCondition(BaseModel):
 Condition = Annotated[
     StateCondition
     | MeasureCondition
+    | SilenceCondition
     | OutdoorTempCondition
     | RainCondition
     | TimeCondition
@@ -218,7 +229,9 @@ class RuleSpec(BaseModel):
             raise ValueError(f"règle trop longue : {MAX_CONDITIONS} conditions au plus")
         if _depth(self.when) > MAX_DEPTH:
             raise ValueError(f"règle trop imbriquée : {MAX_DEPTH} niveaux au plus")
-        if not any(isinstance(c, StateCondition | MeasureCondition) for c in conditions):
+        if not any(
+            isinstance(c, StateCondition | MeasureCondition | SilenceCondition) for c in conditions
+        ):
             raise ValueError("une règle doit porter sur au moins un capteur")
         return self
 
@@ -248,7 +261,7 @@ def _depth(cond: Condition) -> int:
 
 def sensor_ids_of(spec: RuleSpec) -> set[int]:
     """Capteurs nommés par la règle (une condition sans capteur vise tous les capteurs)."""
-    return state_sensor_ids(spec) | measure_sensor_ids(spec)
+    return state_sensor_ids(spec) | measure_sensor_ids(spec) | silence_sensor_ids(spec)
 
 
 def state_sensor_ids(spec: RuleSpec) -> set[int]:
@@ -257,6 +270,10 @@ def state_sensor_ids(spec: RuleSpec) -> set[int]:
 
 def measure_sensor_ids(spec: RuleSpec) -> set[int]:
     return {c.sensor_id for c in walk(spec.when) if isinstance(c, MeasureCondition)}
+
+
+def silence_sensor_ids(spec: RuleSpec) -> set[int]:
+    return {sid for c in walk(spec.when) if isinstance(c, SilenceCondition) for sid in c.sensor_ids}
 
 
 def upgrade(rule: RuleDefinition) -> RuleSpec:
@@ -306,6 +323,14 @@ class SensorSnapshot:
 
 
 @dataclass(frozen=True, slots=True)
+class Heard:
+    """Dernières nouvelles d'un capteur, tous types confondus."""
+
+    last: float  # dernier message (à défaut, ajout du capteur)
+    link_since: float  # dernier changement de la liaison : démarrage, connexion, coupure
+
+
+@dataclass(frozen=True, slots=True)
 class WeatherNow:
     temp_c: float | None = None
     raining: bool | None = None
@@ -314,6 +339,9 @@ class WeatherNow:
 Witness = tuple[int, float]  # (capteur, début de son état) : ce qui rend la condition vraie
 Reading = tuple[float, float]  # (horodatage, valeur) d'un capteur de mesure
 
+# Après un démarrage ou une coupure, délai d'écoute avant de juger un silence : celui de la
+# règle, plafonné ici (une tâche quotidienne n'attend pas un jour de plus à chaque redémarrage).
+SILENCE_GRACE_S = 3600
 MEASURE_MAX_AGE_S = 3 * 3600  # au-delà, la dernière valeur est périmée : condition non remplie
 
 
@@ -326,6 +354,7 @@ class RuleContext:
     # Relevés récents des capteurs de mesure, du plus ancien au plus récent.
     measures: Mapping[int, Sequence[Reading]] = field(default_factory=dict)
     measure_max_age_s: float = MEASURE_MAX_AGE_S
+    heard: Mapping[int, Heard] = field(default_factory=dict)
 
 
 def evaluate(cond: Condition, ctx: RuleContext) -> tuple[bool, frozenset[Witness]]:
@@ -334,6 +363,9 @@ def evaluate(cond: Condition, ctx: RuleContext) -> tuple[bool, frozenset[Witness
         return _state(cond, ctx)
     if isinstance(cond, MeasureCondition):
         return _measure(cond, ctx)
+    if isinstance(cond, SilenceCondition):
+        silent = _silence(cond, ctx)
+        return bool(silent), silent
     if isinstance(cond, AllCondition):
         witnesses: set[Witness] = set()
         for item in cond.items:
@@ -411,6 +443,25 @@ def _measure(cond: MeasureCondition, ctx: RuleContext) -> tuple[bool, frozenset[
     return True, frozenset({(cond.sensor_id, since)})
 
 
+def _silence(cond: SilenceCondition, ctx: RuleContext) -> frozenset[Witness]:
+    now_ts = ctx.now_local.timestamp()
+    grace = min(cond.for_s, SILENCE_GRACE_S)
+    return frozenset(
+        (sid, h.last)
+        for sid in cond.sensor_ids
+        if (h := ctx.heard.get(sid)) is not None
+        and now_ts - h.last >= cond.for_s
+        and now_ts - h.link_since >= grace
+    )
+
+
+def silent_witnesses(spec: RuleSpec, ctx: RuleContext) -> frozenset[Witness]:
+    """Témoins dus à un silence : l'alerte les décrit autrement qu'un état ou une mesure."""
+    return frozenset(
+        w for c in walk(spec.when) if isinstance(c, SilenceCondition) for w in _silence(c, ctx)
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class RuleFiring:
     dedupe_key: str
@@ -484,12 +535,16 @@ def describe(
     rule: RuleSpec | RuleDefinition,
     names: Mapping[int, str] | None = None,
     units: Mapping[int, str] | None = None,
+    words: Mapping[int, tuple[str, str]] | None = None,
 ) -> str:
-    """Reformulation française d'une règle, pour confirmation et affichage."""
+    """Reformulation française d'une règle, pour confirmation et affichage.
+
+    `words` : mots des états 1 et 0 des capteurs qui ne s'ouvrent ni ne se ferment.
+    """
     if isinstance(rule, RuleDefinition):
         return _describe_v1(rule)
     names = names or {}
-    core = _phrase(rule.when, names, units or {}, top=True)
+    core = _phrase(rule.when, names, units or {}, words or {}, top=True)
     head = f"à {rule.at:%H:%M}, si {core}" if rule.at is not None else f"dès que {core}"
     if len(rule.days) < 7:
         head += " (les " + ", ".join(_DAY_NAMES[d] for d in sorted(rule.days)) + ")"
@@ -516,21 +571,28 @@ def _number(value: float, unit: str) -> str:
 
 
 def _phrase(
-    cond: Condition, names: Mapping[int, str], units: Mapping[int, str], top: bool = False
+    cond: Condition,
+    names: Mapping[int, str],
+    units: Mapping[int, str],
+    words: Mapping[int, tuple[str, str]],
+    top: bool = False,
 ) -> str:
     if isinstance(cond, StateCondition):
-        word = "ouvert" if cond.state == 1 else "fermé"
+        word, plural = ("ouvert", "ouverts") if cond.state == 1 else ("fermé", "fermés")
+        own = {words.get(sid) for sid in cond.sensor_ids}
+        if len(own) == 1 and (pair := own.pop()) is not None:
+            word = plural = pair[0 if cond.state == 1 else 1]
         if not cond.sensor_ids:
             subject = (
                 "tous les capteurs surveillés sont"
                 if cond.quantifier == "all"
                 else "un capteur est"
             )
-            text = f"{subject} {word}{'s' if cond.quantifier == 'all' else ''}"
+            text = f"{subject} {plural if cond.quantifier == 'all' else word}"
         elif len(cond.sensor_ids) == 1:
             text = f"{_sensor_list(cond.sensor_ids, names, 'et')} est {word}"
         elif cond.quantifier == "all":
-            text = f"{_sensor_list(cond.sensor_ids, names, 'et')} sont tous {word}s"
+            text = f"{_sensor_list(cond.sensor_ids, names, 'et')} sont tous {plural}"
         else:
             text = f"{_sensor_list(cond.sensor_ids, names, 'ou')} est {word}"
         if cond.for_s is not None:
@@ -550,6 +612,9 @@ def _phrase(
         if cond.for_s is not None:
             text += f" depuis plus de {_duration(cond.for_s)}"
         return text
+    if isinstance(cond, SilenceCondition):
+        subject = _sensor_list(cond.sensor_ids, names, "ou")
+        return f"{subject} n'a rien envoyé depuis plus de {_duration(cond.for_s)}"
     if isinstance(cond, OutdoorTempCondition):
         return f"il fait {'moins' if cond.cmp == 'below' else 'plus'} de {cond.value:g} °C dehors"
     if isinstance(cond, RainCondition):
@@ -557,9 +622,9 @@ def _phrase(
     if isinstance(cond, TimeCondition):
         return f"il est entre {cond.start:%H:%M} et {cond.end:%H:%M}"
     if isinstance(cond, NotCondition):
-        return f"pas ({_phrase(cond.item, names, units, top=True)})"
+        return f"pas ({_phrase(cond.item, names, units, words, top=True)})"
     joiner = " et " if isinstance(cond, AllCondition) else " ou "
-    text = joiner.join(_phrase(item, names, units) for item in cond.items)
+    text = joiner.join(_phrase(item, names, units, words) for item in cond.items)
     return text if top or len(cond.items) == 1 else f"({text})"
 
 

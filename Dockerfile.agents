@@ -15,6 +15,7 @@ COPY --from=build /opt/venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH VIGIE_AGENTS_HOST=0.0.0.0 VIGIE_AGENTS_PORT=8091 PYTHONUNBUFFERED=1
 USER appuser
 EXPOSE 8091
+# Sonde en bash : lancer un interpréteur Python toutes les 30 s coûtait ~40 fois plus de CPU.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/health', timeout=3)"
+  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/8091 && printf "GET /health HTTP/1.0\r\n\r\n" >&3 && read -r -t 4 _ c _ <&3 && [ "$c" = 200 ]' || exit 1
 CMD ["vigie-agents", "serve"]

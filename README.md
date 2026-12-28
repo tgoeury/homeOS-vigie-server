@@ -33,7 +33,8 @@ ouvert, trois couches de décision s'appliquent, par priorité décroissante :
 1. **Modes override.** En mode « Absent », toute ouverture alerte immédiatement.
 2. **Règles.** Des conditions combinées par ET, OU, NON, sur les capteurs, les mesures
    (température du réfrigérateur…), la météo et l'heure : « à 21 h, si les fenêtres de la
-   chambre sont toutes fermées », « réfrigérateur au-dessus de 8 °C depuis 30 min ».
+   chambre sont toutes fermées », « réfrigérateur au-dessus de 8 °C depuis 30 min », « la
+   sauvegarde n'a rien envoyé depuis 26 h ».
    Chaque règle est une **menace** (relancée jusqu'à ce qu'on réponde « vu ») ou un
    **rappel** (un seul message).
 3. **Modèle.** Un ensemble de modèles produit un score d'anomalie entre 0 et 1, seuillé
@@ -57,7 +58,7 @@ classification. À une alerte de règle ou de mode, on répond « vu ».
 
 | Bloc | État |
 |---|---|
-| Ingestion (Zigbee2MQTT, Datasette, fichier SQLite), modes, règles, alertes | Fait |
+| Ingestion (Zigbee2MQTT, tout message MQTT, Datasette, fichier SQLite), modes, règles, alertes | Fait |
 | Modèle intégré (écart aux habitudes) et classification manuelle | Fait |
 | Page web (7 écrans) | Fait |
 | Synology Chat | Fait, vérifié sur un NAS réel |
@@ -114,6 +115,10 @@ commandes. Le lab appelle l'edge, jamais l'inverse.
   *debounce* de 2 s (les contacts rebondissent dans la même seconde), puis épisodes
   ouverture → fermeture. Un capteur a une source temps réel (MQTT) et peut prendre son
   historique dans une autre (Datasette).
+- **Messages MQTT retenus** : la source générique relit à chaque connexion le dernier message
+  de chaque topic. Elle le date par son propre champ (`at`, `timestamp`…), donc un résultat
+  manqué pendant un arrêt est rattrapé et un résultat déjà connu ne réalerte pas. Sans date,
+  il donne l'état courant, mais ne compte pas comme signe de vie.
 - **Rattrapage au démarrage** : un flux MQTT ne rejoue pas le passé ; chaque capteur relit
   son historique depuis son dernier point connu, sinon une fenêtre fermée pendant un arrêt
   resterait « ouverte ».
@@ -285,7 +290,27 @@ Ouvre la page, colle le jeton administrateur, puis :
    Pour un capteur Zigbee2MQTT, indique aussi la série d'historique de la base homeOS : le
    passé est importé, et un arrêt du service est rattrapé. Une description (« sonde du
    réfrigérateur ; au-dessus de 8 °C la nourriture se gâte ») aide l'assistant du chat.
-5. **Règles et modes** (facultatif). Crée le mode « Absent » et tes règles. L'éditeur combine
+5. **Suivre un service ou n'importe quel message du broker** (sauvegardes, autre appareil…).
+   Ajoute une source **MQTT, tous les messages** (hôte du broker ; `homeos-events/#` limite la
+   découverte aux résultats des services homeOS), puis **Découvrir les capteurs**. L'écoute
+   dure quelques secondes : un topic qui n'a rien publié pendant ce temps et n'a pas de message
+   retenu se saisit à la main.
+   - `homeos-events/<id>/<tâche>::state` : résultat d'une tâche, « en erreur » ou « en ordre » ;
+   - `homeos-registry/<id>/state` : service en ligne ou non ;
+   - tout autre topic : une valeur, un état, ou la seule arrivée des messages. La clé
+     `topic::champ` (`cave/sonde::air.temp`) lit un champ d'un message JSON ; les jokers `+` et
+     `#` conviennent aux capteurs de nature « Message ».
+
+   Ces capteurs ne servent qu'aux règles : ni modèle, ni modes, ni mode Absent. Deux règles
+   couvrent une sauvegarde : le capteur « en erreur », et **Aucun message depuis…** 26 heures.
+   Des erreurs qui se suivent font une seule alerte, jusqu'au prochain succès.
+
+   « Aucun message depuis » vaut aussi pour une sonde ou un contact Zigbee (pile vide), mais pas
+   pour un topic publié seulement quand il change, comme `homeos-registry/<id>/state`. Après un
+   démarrage, ou quand la liaison avec la source est coupée ou rétablie, Vigie attend avant de
+   juger : la durée de la règle, une heure au plus. Un broker injoignable finit donc par
+   déclencher la règle, et l'alerte le précise.
+6. **Règles et modes** (facultatif). Crée le mode « Absent » et tes règles. L'éditeur combine
    des conditions sur les capteurs, les mesures, la température extérieure, la pluie et
    l'heure, en groupes ET / OU, chacune inversable (NON) ; le type de chaque condition se
    change sur place (« Capteur (ouvert / fermé) », « Mesure (température…) »…). Les capteurs y
@@ -521,7 +546,7 @@ docker compose --profile llm up -d       # assistant du chat (:8091) ; Ollama in
 ## Tests et qualité
 
 ```bash
-uv run pytest                                             # Python : 109 tests, sans réseau
+uv run pytest                                             # Python : 147 tests, sans réseau
 uv run ruff check packages && uv run ruff format --check packages
 uv run mypy packages/vigie_core/src packages/vigie_edge/src packages/vigie_agents/src packages/vigie_lab/src
 (cd web && npm run typecheck && npm test)

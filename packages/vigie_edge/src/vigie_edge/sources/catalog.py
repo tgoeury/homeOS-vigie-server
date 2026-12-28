@@ -21,7 +21,9 @@ from typing import Literal
 
 from vigie_core.types import SensorKind, SensorRole
 
-Category = Literal["opening", "presence", "security", "light", "environment", "energy", "other"]
+Category = Literal[
+    "opening", "presence", "security", "light", "environment", "energy", "service", "other"
+]
 
 CATEGORY_LABELS: dict[str, str] = {
     "opening": "Ouvertures",
@@ -30,6 +32,7 @@ CATEGORY_LABELS: dict[str, str] = {
     "light": "Éclairage",
     "environment": "Environnement",
     "energy": "Énergie",
+    "service": "Services",
     "other": "Autre",
 }
 

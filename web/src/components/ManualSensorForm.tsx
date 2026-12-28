@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, unwrap } from "../api/client";
 import type { Source } from "../api/client";
-import { KIND_LABELS } from "../lib/format";
+import { isLiveSource, KIND_LABELS } from "../lib/format";
 import { Button, Card, Field, Input, Notice, Select } from "./ui";
 
 /*
@@ -12,14 +12,16 @@ import { Button, Card, Field, Input, Notice, Select } from "./ui";
 
 const KEY_HINTS: Record<string, string> = {
   mqtt_z2m: "appareil/propriété, ex. TH10_frigo/temperature",
+  mqtt_topics: "topic, ou topic::champ pour un message JSON, ex. homeos-events/file_transfer/backup-escarcelle::state",
   datasette: "nom de série de la table history, ex. sensor_frigo_temperature",
   sqlite_file: "nom de série de la table history, ex. sensor_frigo_temperature",
 };
 
 type Mapping = "default" | "values" | "threshold";
-type Category = "opening" | "presence" | "security" | "light" | "environment" | "energy" | "other";
+type Category = "opening" | "presence" | "security" | "light" | "environment" | "energy" | "service" | "other";
+type Nature = "numeric" | "binary" | "message";
 
-const CATEGORIES: Record<"numeric" | "binary", [Category, string][]> = {
+const CATEGORIES: Record<Nature, [Category, string][]> = {
   numeric: [
     ["environment", "Environnement (température, humidité…)"],
     ["energy", "Énergie (puissance, consommation)"],
@@ -32,8 +34,10 @@ const CATEGORIES: Record<"numeric" | "binary", [Category, string][]> = {
     ["security", "Sécurité (fumée, gaz, fuite, urgence)"],
     ["light", "Éclairage (lampe)"],
     ["energy", "Appareil (prise, interrupteur)"],
+    ["service", "Service (sauvegarde, collecte…) : 1 = en erreur"],
     ["other", "Autre"],
   ],
+  message: [["service", "Service"]],
 };
 
 function splitValues(text: string): string[] {
@@ -47,7 +51,7 @@ function SeriesInput({ source, value, onChange, id }: { source?: Source; value: 
   // Pour une source à historique, la liste des séries aide à saisir la clé exacte.
   const series = useQuery({
     queryKey: ["series", source?.id],
-    enabled: source !== undefined && source.type !== "mqtt_z2m",
+    enabled: source !== undefined && !isLiveSource(source),
     queryFn: () => unwrap(api.GET("/api/v1/sources/{source_id}/series", { params: { path: { source_id: source!.id } } })),
     staleTime: 60_000,
   });
@@ -72,7 +76,7 @@ export function ManualSensorForm({ sources, onDone }: { sources: Source[]; onDon
   const [name, setName] = useState("");
   const [room, setRoom] = useState("");
   const [description, setDescription] = useState("");
-  const [nature, setNature] = useState<"numeric" | "binary">("numeric");
+  const [nature, setNature] = useState<Nature>("numeric");
   const [category, setCategory] = useState<Category>("environment");
   const [unit, setUnit] = useState("°C");
   const [kind, setKind] = useState("other");
@@ -85,9 +89,9 @@ export function ManualSensorForm({ sources, onDone }: { sources: Source[]; onDon
   const [invert, setInvert] = useState(false);
 
   const source = sources.find((s) => s.id === sourceId);
-  const historySources = sources.filter((s) => s.type !== "mqtt_z2m" && s.id !== sourceId);
+  const historySources = sources.filter((s) => !isLiveSource(s) && s.id !== sourceId);
   const history = historySources.find((s) => s.id === historyId);
-  const hasHistory = source?.type !== "mqtt_z2m" || (history !== undefined && historyKey.trim() !== "");
+  const hasHistory = !isLiveSource(source) || (history !== undefined && historyKey.trim() !== "");
 
   const save = useMutation({
     mutationFn: async () => {
@@ -108,10 +112,10 @@ export function ManualSensorForm({ sources, onDone }: { sources: Source[]; onDon
             value_type: nature,
             category,
             unit: nature === "numeric" ? unit.trim() : "",
-            kind: (nature === "numeric" ? "other" : kind) as never,
-            role: nature === "numeric" ? "target" : role,
+            kind: (nature === "binary" ? kind : "other") as never,
+            role: nature === "binary" ? role : "target",
             invert: nature === "binary" && invert,
-            debounce_s: nature === "numeric" ? 0 : 2,
+            debounce_s: nature === "binary" && category !== "service" ? 2 : 0,
             enabled: true,
             value_map: valueMap,
             backfill_source_id: history && historyKey.trim() ? history.id : null,
@@ -131,14 +135,21 @@ export function ManualSensorForm({ sources, onDone }: { sources: Source[]; onDon
     sourceId > 0 &&
     key.trim() !== "" &&
     name.trim() !== "" &&
-    (nature === "numeric" || mapping !== "threshold" || threshold.trim() !== "") &&
-    (nature === "numeric" || mapping !== "values" || splitValues(trueValues).length > 0);
+    (nature !== "binary" || mapping !== "threshold" || threshold.trim() !== "") &&
+    (nature !== "binary" || mapping !== "values" || splitValues(trueValues).length > 0);
 
   return (
     <Card className="space-y-5 p-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Source">
-          <Select value={sourceId} onChange={(e) => setSourceId(Number(e.target.value))}>
+          <Select value={sourceId} onChange={(e) => {
+              const next = Number(e.target.value);
+              setSourceId(next);
+              if (nature === "message" && sources.find((s) => s.id === next)?.type !== "mqtt_topics") {
+                setNature("numeric");
+                setCategory("environment");
+              }
+            }}>
             {sources.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -149,7 +160,7 @@ export function ManualSensorForm({ sources, onDone }: { sources: Source[]; onDon
         <Field label="Clé dans la source" hint={source ? KEY_HINTS[source.type] : undefined}>
           <SeriesInput source={source} value={key} onChange={setKey} id="manual-key" />
         </Field>
-        {source?.type === "mqtt_z2m" && historySources.length > 0 && (
+        {isLiveSource(source) && nature !== "message" && historySources.length > 0 && (
           <>
             <Field label="Historique depuis (facultatif)" hint="Une source à historique, pour importer le passé et rattraper un arrêt du service.">
               <Select value={historyId} onChange={(e) => setHistoryId(e.target.value ? Number(e.target.value) : "")}>
@@ -178,18 +189,19 @@ export function ManualSensorForm({ sources, onDone }: { sources: Source[]; onDon
           <Select
             value={nature}
             onChange={(e) => {
-              const next = e.target.value as "numeric" | "binary";
+              const next = e.target.value as Nature;
               setNature(next);
               setCategory(CATEGORIES[next][0]![0]);
             }}
           >
             <option value="numeric">Mesure (température, humidité…) : pour les règles</option>
             <option value="binary">Binaire (0 / 1) : règles et modèle</option>
+            {source?.type === "mqtt_topics" && <option value="message">Message : seule son arrivée compte</option>}
           </Select>
         </Field>
         <Field
           label="Catégorie"
-          hint={category === "security" ? "Alerte systématique : une règle de menace est créée avec le capteur, hors modèle et hors modes." : undefined}
+          hint={category === "security" ? "Alerte systématique : une règle de menace est créée avec le capteur, hors modèle et hors modes." : category === "service" ? "Pour les règles seulement : hors modèle et hors modes." : undefined}
         >
           <Select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
             {CATEGORIES[nature].map(([value, label]) => (
@@ -203,7 +215,7 @@ export function ManualSensorForm({ sources, onDone }: { sources: Source[]; onDon
           <Field label="Unité">
             <Input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="°C" className="w-32" />
           </Field>
-        ) : (
+        ) : nature === "message" ? null : (
           <>
             <Field label="Type">
               <Select value={kind} onChange={(e) => setKind(e.target.value)}>

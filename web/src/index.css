@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./homeos/homeos-tokens.css";
+@import "./homeos/homeos-themes.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -86,6 +88,36 @@
   }
 }
 
+/* Thèmes de la charte homeOS (src/homeos/, posés par homeos_theme/sync.py) : quel jeton habille
+   quoi. Le menu (.sidebar) redéclare tout : Maroquin y change les jetons. */
+:root:is([data-theme="homeos"], [data-theme="flambee"], [data-theme="maroquin"], [data-theme="quinquet"], [data-theme="alcove"], [data-theme="soupente"]),
+:root:is([data-theme="homeos"], [data-theme="flambee"], [data-theme="maroquin"], [data-theme="quinquet"], [data-theme="alcove"], [data-theme="soupente"]) .sidebar {
+  --bg: var(--hos-bg0);
+  --surface: var(--hos-bg2);
+  --raised: var(--hos-bg3);
+  --ink: var(--hos-text);
+  --ink-2: var(--hos-text-mid);
+  --muted: var(--hos-text-dim);
+  --line: var(--hos-border);
+  --accent: var(--hos-cyan);
+  --accent-soft: var(--hos-cyan-dim);
+  --on-accent: var(--hos-on-accent);
+  --good: var(--hos-green);
+  --good-ink: var(--hos-green);
+  --warning: var(--hos-yellow);
+  --critical: var(--hos-red);
+  --critical-soft: color-mix(in srgb, var(--hos-red) 14%, transparent);
+  --heat-0: var(--hos-bg3);
+  --heat-1: color-mix(in srgb, var(--hos-cyan) 14%, var(--hos-bg3));
+  --heat-2: color-mix(in srgb, var(--hos-cyan) 28%, var(--hos-bg3));
+  --heat-3: color-mix(in srgb, var(--hos-cyan) 42%, var(--hos-bg3));
+  --heat-4: color-mix(in srgb, var(--hos-cyan) 56%, var(--hos-bg3));
+  --heat-5: color-mix(in srgb, var(--hos-cyan) 70%, var(--hos-bg3));
+  --heat-6: color-mix(in srgb, var(--hos-cyan) 85%, var(--hos-bg3));
+  --heat-7: var(--hos-cyan);
+  color-scheme: var(--hos-scheme);
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -127,4 +159,16 @@ body {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Fond et polices de la charte (hors @layer : passe devant les utilitaires de police). */
+:root:is([data-theme="homeos"], [data-theme="flambee"], [data-theme="maroquin"], [data-theme="quinquet"], [data-theme="alcove"], [data-theme="soupente"]) body { background: var(--hos-page) var(--hos-bg0); background-attachment: fixed; font-family: var(--hos-font-body); }
+:root:is([data-theme="homeos"], [data-theme="flambee"], [data-theme="maroquin"], [data-theme="quinquet"], [data-theme="alcove"], [data-theme="soupente"]) :is(h1, h2, h3) { font-family: var(--hos-font-hud); }
+:root:is([data-theme="homeos"], [data-theme="flambee"], [data-theme="maroquin"], [data-theme="quinquet"], [data-theme="alcove"], [data-theme="soupente"]) .sidebar { background: var(--hos-bar); color: var(--hos-text); }
+:root:is([data-theme="homeos"], [data-theme="flambee"], [data-theme="maroquin"], [data-theme="quinquet"], [data-theme="alcove"], [data-theme="soupente"]) .sidebar select { background: var(--hos-bg2); }
+:root:is([data-theme="flambee"], [data-theme="maroquin"], [data-theme="quinquet"], [data-theme="alcove"], [data-theme="soupente"]) .rounded-xl { border-radius: var(--hos-radius-lg); }
+
+/* Téléphone : la pastille du sélecteur de profil passe au-dessus du menu du bas. */
+@media (max-width: 767px) {
+  .hos-pp-chip { bottom: 72px !important; }
 }

@@ -6,7 +6,7 @@ import { useAlerts, useAnswerAlert, useAppState, useRefreshAll, useToggleMode } 
 import { Badge, Button, Card, Empty, PageHeader, Query, SectionTitle, Switch } from "../components/ui";
 import { formatDuration, formatWhen } from "../lib/format";
 
-const REASON: Record<string, string> = { ml: "Inhabituel", rule: "Règle", override: "Mode" };
+const REASON: Record<string, string> = { ml: "Inhabituel", rule: "Règle", override: "Mode", silence: "Capteur muet" };
 const STATUS: Record<string, string> = {
   pending: "Envoi en cours",
   sent: "En attente de réponse",
@@ -89,6 +89,7 @@ function PendingAlert({ alert }: { alert: Alert }) {
 
 function SensorRow({ sensor, now }: { sensor: Sensor; now: number }) {
   const active = sensor.state === 1;
+  const message = sensor.value_type === "message"; // son libellé dit déjà depuis quand
   const stale = sensor.last_seen_ts != null && now - sensor.last_seen_ts > 26 * 3600;
   return (
     <li className="flex items-center justify-between gap-3 px-4 py-3">
@@ -100,7 +101,7 @@ function SensorRow({ sensor, now }: { sensor: Sensor; now: number }) {
         <span className="truncate">{sensor.name}</span>
       </div>
       <div className="flex shrink-0 items-center gap-2 text-sm">
-        {stale && <Badge>muet depuis {formatDuration(now - (sensor.last_seen_ts ?? now))}</Badge>}
+        {stale && !message && <Badge>muet depuis {formatDuration(now - (sensor.last_seen_ts ?? now))}</Badge>}
         <span className={active ? "font-medium text-accent" : "text-ink-2"}>{sensor.state_label}</span>
         {sensor.state_since != null && (
           <span className="hidden text-muted sm:inline">depuis {formatDuration(now - sensor.state_since)}</span>
@@ -135,7 +136,7 @@ export function Dashboard() {
           const room = sensor.room || "Sans pièce";
           rooms.set(room, [...(rooms.get(room) ?? []), sensor]);
         }
-        const open = s.sensors.filter((x) => x.enabled && x.state === 1).length;
+        const open = s.sensors.filter((x) => x.enabled && x.state === 1 && x.category !== "service").length;
         const list = alerts.data ?? [];
         const pending = list.filter((a) => ["pending", "sent", "reminded", "unanswered"].includes(a.status));
         const history = list.filter((a) => !pending.includes(a)).slice(0, 8);

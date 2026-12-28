@@ -50,6 +50,11 @@ export const KIND_LABELS: Record<string, string> = {
 
 export const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 
+/** Source en direct, sans historique (à l'inverse d'une base interrogée). */
+export function isLiveSource(source: { type: string } | undefined): boolean {
+  return source?.type === "mqtt_z2m" || source?.type === "mqtt_topics";
+}
+
 /** Nom d'un capteur dans les règles : « Pièce-Nom » (le nom seul quand la pièce est vide). */
 export function sensorLabel(sensor: { name: string; room?: string | null }): string {
   const room = sensor.room?.trim();

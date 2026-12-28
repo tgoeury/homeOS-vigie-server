@@ -9,7 +9,7 @@
       // Applique le thème choisi avant le premier rendu, pour éviter un flash.
       try {
         const t = localStorage.getItem("vigie.theme");
-        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+        if (t) document.documentElement.dataset.theme = t;
       } catch {}
     </script>
   </head>

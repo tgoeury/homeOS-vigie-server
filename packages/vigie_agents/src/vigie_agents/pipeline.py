@@ -134,6 +134,8 @@ def render_context(ctx: Context, max_episodes: int = 60) -> str:
         what = "mesure" if s.value_type == "numeric" else _KINDS.get(s.kind, "capteur")
         if s.category == "security":
             what = "capteur de sécurité"
+        elif s.category == "service":
+            what = "service"
         about = f" — {s.description}" if s.description else ""
         lines.append(f"- {s.name} ({what}) : {_reading(s, ctx)}{about}")
     if ctx.episodes:
@@ -254,11 +256,6 @@ def duration_minutes_in(text: str) -> int:
         return 0
     value, unit = int(match.group(1)), match.group(2).lower()
     return value * 60 if unit.startswith("h") else value
-
-
-def temperature_below_in(text: str) -> float | None:
-    match = _TEMPERATURE.search(text)
-    return float(match.group(1).replace(",", ".")) if match else None
 
 
 # Mots qui disent le genre du capteur, pas lequel : « la chambre 2 » suffit à désigner
@@ -577,7 +574,11 @@ def render_answer(
     if kind == "sensor_state" and sensors:
         return "\n".join(_state_line(s, ctx) + "." for s in sensors)
     if kind in ("open_now", "sensor_state"):
-        active = [s for s in ctx.sensors if s.state == 1 and s.value_type != "numeric"]
+        active = [
+            s
+            for s in ctx.sensors
+            if s.state == 1 and s.value_type != "numeric" and s.category != "service"
+        ]
         if not active:
             return "Tout est fermé."
         return "Ouvert en ce moment :\n" + "\n".join(f"• {_state_line(s, ctx)}" for s in active)

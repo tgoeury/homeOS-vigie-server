@@ -157,6 +157,12 @@ class CommandHandler:
                     )
                     lines.append(f"• {rt.label} : {format_measure(rt.value, rt.unit)}{age}")
                 continue
+            if rt.category == "service" and only_active:
+                continue  # « ouverts » : un service n'est pas une ouverture
+            if rt.value_type == "message":
+                seen = f"reçu il y a {format_duration(now - rt.last_seen)}" if rt.last_seen else ""
+                lines.append(f"• {rt.label} : {seen or 'aucun message'}")
+                continue
             if only_active and rt.state != 1:
                 continue
             since = f" depuis {format_duration(now - rt.state_since)}" if rt.state_since else ""

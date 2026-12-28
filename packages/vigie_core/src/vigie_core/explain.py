@@ -29,11 +29,15 @@ _INACTIVE_LABEL = {
 }
 
 
+# Un service qui publie son résultat (sauvegarde, collecte) : 1 = en erreur.
+SERVICE_WORDS = ("en erreur", "en ordre")
+
 # Libellés propres à une catégorie de capteur, quand le type ne suffit pas.
 _CATEGORY_LABELS = {
     "security": ("en alerte", "au repos"),
     "light": ("allumé", "éteint"),
     "energy": ("allumé", "éteint"),
+    "service": SERVICE_WORDS,
 }
 
 

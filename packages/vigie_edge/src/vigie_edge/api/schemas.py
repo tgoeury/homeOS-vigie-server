@@ -67,6 +67,7 @@ class DiscoveredOut(BaseModel):
     type_label: str
     suggested_role: str
     current_value: float | None
+    suggested_value_map: ValueMapIn | None = None
     sensor_id: int | None = Field(description="Capteur déjà créé pour cette série, s'il existe")
 
 
@@ -92,11 +93,14 @@ class SensorIn(BaseModel):
     enabled: bool = True
     backfill_source_id: int | None = None
     backfill_key: str | None = None
-    value_type: Literal["binary", "numeric"] = Field(
-        default="binary", description="numeric : mesure continue, pour les règles seulement"
+    value_type: Literal["binary", "numeric", "message"] = Field(
+        default="binary",
+        description="numeric : mesure continue ; message : seule l'arrivée compte",
     )
     category: Category = Field(
-        default="other", description="security : règle de menace créée, hors modèle et modes"
+        default="other",
+        description="security : règle de menace créée ; service : résultat d'une tâche. "
+        "Toutes deux hors modèle et modes",
     )
     unit: str = Field(default="", max_length=16)
     description: str = Field(default="", max_length=500, description="lue par les agents du chat")

@@ -75,6 +75,7 @@ export type RuleSpec = Schemas["RuleSpec-Input"];
 export type Condition = RuleSpec["when"];
 export type StateCondition = Schemas["StateCondition"];
 export type MeasureCondition = Schemas["MeasureCondition"];
+export type SilenceCondition = Schemas["SilenceCondition"];
 export type OutdoorTempCondition = Schemas["OutdoorTempCondition"];
 export type RainCondition = Schemas["RainCondition"];
 export type TimeCondition = Schemas["TimeCondition"];

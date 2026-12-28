@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from vigie_core.types import SensorKind
 
 
@@ -17,6 +17,10 @@ class RawPoint:
     key: str
     ts: float
     value: Any
+    # Message retenu par le broker, relu à la connexion ; `dated` : `ts` est sa vraie date.
+    # Sans date, il donne l'état courant mais ne prouve pas que l'émetteur est vivant.
+    retained: bool = False
+    dated: bool = True
 
 
 @dataclass(slots=True)
@@ -39,6 +43,7 @@ class DiscoveredSeries:
     type_label: str = ""  # « Détecteur de fumée », « Température »…
     suggested_role: str = "target"
     current_value: float | None = None  # mesure courante, si connue
+    suggested_value_map: dict[str, Any] | None = None
 
 
 @dataclass(slots=True)
@@ -74,7 +79,35 @@ class MqttZ2MConfig(BaseModel):
     base_topic: str = "zigbee2mqtt"
 
 
-SourceConfig = DatasetteConfig | SqliteFileConfig | MqttZ2MConfig
+class MqttTopicsConfig(BaseModel):
+    """N'importe quel message du broker, homeOS ou non."""
+
+    type: Literal["mqtt_topics"] = "mqtt_topics"
+    host: str
+    port: int = 1883
+    username: str = ""
+    password: str = ""
+    filter: str = Field(default="#", description="topics proposés à la découverte (jokers + et #)")
+
+    @field_validator("filter")
+    @classmethod
+    def _check_filter(cls, value: str) -> str:
+        if not valid_topic_filter(value):
+            raise ValueError(
+                "filtre MQTT invalide : + remplace un niveau entier, # finit le filtre"
+            )
+        return value
+
+
+def valid_topic_filter(value: str) -> bool:
+    levels = value.split("/")
+    return bool(value) and all(
+        level == "+" or (level == "#" and i == len(levels) - 1) or not set("+#") & set(level)
+        for i, level in enumerate(levels)
+    )
+
+
+SourceConfig = DatasetteConfig | SqliteFileConfig | MqttZ2MConfig | MqttTopicsConfig
 SECRET_FIELDS = {"token", "password"}
 
 
@@ -83,6 +116,8 @@ class SourceConnector(Protocol):
 
     mode: Literal["poll", "stream"]
     poll_s: float
+    # Flux : appelé une fois abonné. C'est là que la source est « à jour », pas avant.
+    on_ready: Callable[[], None] | None
 
     async def test(self) -> ConnectionReport: ...
     async def discover(self) -> list[DiscoveredSeries]: ...

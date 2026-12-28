@@ -10,6 +10,7 @@ import type {
   Rule,
   RuleSpec,
   Sensor,
+  SilenceCondition,
   StateCondition,
   TimeCondition,
 } from "../api/client";
@@ -22,7 +23,7 @@ import { Button, Card, Field, Input, Notice, Select } from "./ui";
  * `not` séparé. `toApi` / `fromApi` font la conversion.
  */
 
-type Leaf = StateCondition | MeasureCondition | OutdoorTempCondition | RainCondition | TimeCondition;
+type Leaf = StateCondition | MeasureCondition | SilenceCondition | OutdoorTempCondition | RainCondition | TimeCondition;
 type Node = { id: string; negate: boolean } & ({ kind: "group"; op: "all" | "any"; items: Node[] } | { kind: "leaf"; cond: Leaf });
 type GroupNode = Extract<Node, { kind: "group" }>;
 
@@ -44,6 +45,7 @@ function group(op: "all" | "any", items: Node[]): GroupNode {
 type LeafOp = Leaf["op"];
 const NEW_LEAF: Record<Exclude<LeafOp, "measure">, () => Leaf> = {
   state: () => ({ op: "state", sensor_ids: [], state: 1, quantifier: "any", for_s: null }),
+  silence: () => ({ op: "silence", sensor_ids: [], for_s: 26 * 3600 }),
   outdoor_temp: () => ({ op: "outdoor_temp", cmp: "below", value: 10 }),
   raining: () => ({ op: "raining", value: true }),
   time: () => ({ op: "time", start: "22:00", end: "06:00" }),
@@ -103,9 +105,47 @@ export function SensorPicker({ sensors, value, onChange }: { sensors: Sensor[]; 
 }
 
 const isMeasure = (s: Sensor) => s.value_type === "numeric";
+const hasState = (s: Sensor) => s.value_type === "binary";
 
 function newMeasure(sensor: Sensor): MeasureCondition {
   return { op: "measure", sensor_id: sensor.id, cmp: "above", value: 8, high: null, for_s: 1800 };
+}
+
+function SilenceEditor({ cond, sensors, onChange }: { cond: SilenceCondition; sensors: Sensor[]; onChange: (c: Leaf) => void }) {
+  const [unit, setUnit] = useState(cond.for_s % 3600 === 0 ? 3600 : 60);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Rien reçu depuis plus de">
+          <Input
+            type="number"
+            min={1}
+            value={String(cond.for_s / unit)}
+            className="w-24"
+            onChange={(e) => onChange({ ...cond, for_s: Math.round(Number(e.target.value) * unit) })}
+          />
+        </Field>
+        <Field label="Unité">
+          <Select
+            value={unit}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              onChange({ ...cond, for_s: (cond.for_s / unit) * next });
+              setUnit(next);
+            }}
+            className="w-32"
+          >
+            <option value={60}>minutes</option>
+            <option value={3600}>heures</option>
+          </Select>
+        </Field>
+      </div>
+      <SensorPicker sensors={sensors} value={cond.sensor_ids} onChange={(next) => onChange({ ...cond, sensor_ids: next })} />
+      <p className="text-xs text-muted">
+        Vraie dès qu'un des capteurs choisis se tait. Pour une tâche quotidienne, prévoyez une marge : 26 heures plutôt que 24.
+      </p>
+    </div>
+  );
 }
 
 function LeafEditor({ cond, sensors, onChange }: { cond: Leaf; sensors: Sensor[]; onChange: (c: Leaf) => void }) {
@@ -162,8 +202,10 @@ function LeafEditor({ cond, sensors, onChange }: { cond: Leaf; sensors: Sensor[]
       </div>
     );
   }
+  if (cond.op === "silence") return <SilenceEditor cond={cond} sensors={sensors} onChange={onChange} />;
   if (cond.op === "state") {
     const ids = cond.sensor_ids ?? [];
+    const services = ids.length > 0 && ids.every((id) => sensors.find((s) => s.id === id)?.category === "service");
     const minutes = cond.for_s ? String(Math.round(cond.for_s / 60)) : "";
     return (
       <div className="space-y-3">
@@ -178,8 +220,8 @@ function LeafEditor({ cond, sensors, onChange }: { cond: Leaf; sensors: Sensor[]
           )}
           <Field label="État">
             <Select value={String(cond.state)} onChange={(e) => onChange({ ...cond, state: Number(e.target.value) as 0 | 1 })} className="w-48">
-              <option value="1">ouvert ou actif</option>
-              <option value="0">fermé ou inactif</option>
+              <option value="1">{services ? "en erreur" : "ouvert ou actif"}</option>
+              <option value="0">{services ? "en ordre" : "fermé ou inactif"}</option>
             </Select>
           </Field>
           <Field label="Depuis plus de (min)">
@@ -193,7 +235,7 @@ function LeafEditor({ cond, sensors, onChange }: { cond: Leaf; sensors: Sensor[]
             />
           </Field>
         </div>
-        <SensorPicker sensors={sensors.filter((s) => !isMeasure(s))} value={ids} onChange={(next) => onChange({ ...cond, sensor_ids: next })} />
+        <SensorPicker sensors={sensors.filter(hasState)} value={ids} onChange={(next) => onChange({ ...cond, sensor_ids: next })} />
         <p className="text-xs text-muted">
           {ids.length === 0 ? "Aucun choisi : tous les capteurs surveillés." : `${ids.length} choisi${ids.length > 1 ? "s" : ""}.`}
           {sensors.some(isMeasure) && " Les sondes (température…) se choisissent avec le type « Mesure »."}
@@ -245,6 +287,7 @@ function LeafOptions({ sensors }: { sensors: Sensor[] }) {
     <>
       <option value="state">Capteur (ouvert / fermé)</option>
       {sensors.some(isMeasure) && <option value="measure">Mesure (température…)</option>}
+      <option value="silence">Aucun message depuis…</option>
       <option value="outdoor_temp">Température extérieure</option>
       <option value="raining">Pluie</option>
       <option value="time">Plage horaire</option>
@@ -350,8 +393,10 @@ function NodeEditor({
   );
 }
 
-function hasSensor(node: Node): boolean {
-  return node.kind === "leaf" ? node.cond.op === "state" || node.cond.op === "measure" : node.items.some(hasSensor);
+export function hasSensor(node: Node): boolean {
+  if (node.kind === "group") return node.items.some(hasSensor);
+  const { cond } = node;
+  return cond.op === "state" || cond.op === "measure" || (cond.op === "silence" && cond.sensor_ids.length > 0);
 }
 
 export function RuleEditor({ sensors, rule, onDone }: { sensors: Sensor[]; rule?: Rule; onDone: () => void }) {

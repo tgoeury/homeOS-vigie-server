@@ -14,7 +14,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from vigie_core.baseline import MODEL_VERSION
-from vigie_core.explain import alert_text, sensor_display_name, sensor_label
+from vigie_core.explain import SERVICE_WORDS, alert_text, sensor_display_name, sensor_label
 from vigie_core.features import SCHEMA_VERSION, schema_hash
 from vigie_core.rules import describe as describe_rule
 from vigie_core.rules import measure_sensor_ids, parse_rule, sensor_ids_of, state_sensor_ids
@@ -58,6 +58,7 @@ from vigie_edge.db.models import (
     Sensor,
     Weather,
 )
+from vigie_edge.services.engine import RULES_ONLY
 from vigie_edge.services.runtime import Runtime
 
 router = APIRouter(prefix="/api/v1")
@@ -471,14 +472,24 @@ def _sensor_units(session: Session) -> dict[int, str]:
     return dict(session.execute(select(Sensor.id, Sensor.unit)).tuples().all())
 
 
-def _rule_out(row: Rule, names: dict[int, str], units: dict[int, str]) -> RuleOut:
+def _sensor_words(session: Session) -> dict[int, tuple[str, str]]:
+    ids = session.scalars(select(Sensor.id).where(Sensor.category == "service"))
+    return dict.fromkeys(ids, SERVICE_WORDS)
+
+
+def _rule_out(
+    row: Rule,
+    names: dict[int, str],
+    units: dict[int, str],
+    words: dict[int, tuple[str, str]],
+) -> RuleOut:
     definition = parse_rule(row.definition)
     return RuleOut(
         id=row.id,
         name=row.name,
         definition=definition,
         enabled=row.enabled,
-        description=describe_rule(definition, names, units),
+        description=describe_rule(definition, names, units, words),
         created_by=row.created_by,
         created_at=row.created_at,
         last_fired_at=row.last_fired_at,
@@ -488,7 +499,10 @@ def _rule_out(row: Rule, names: dict[int, str], units: dict[int, str]) -> RuleOu
 @router.get("/rules", response_model=list[RuleOut])
 def list_rules(session: SessionDep, _: AppDep) -> list[RuleOut]:
     names, units = _sensor_names(session), _sensor_units(session)
-    return [_rule_out(r, names, units) for r in session.scalars(select(Rule).order_by(Rule.id))]
+    words = _sensor_words(session)
+    return [
+        _rule_out(r, names, units, words) for r in session.scalars(select(Rule).order_by(Rule.id))
+    ]
 
 
 def _check_rule_sensors(session: Session, body: RuleIn) -> None:
@@ -498,6 +512,11 @@ def _check_rule_sensors(session: Session, body: RuleIn) -> None:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             f"Capteur inconnu : {', '.join(str(i) for i in sorted(missing))}",
+        )
+    if any(kinds[i] == "message" for i in state_sensor_ids(body.definition)):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "Ce capteur ne suit que l'arrivée des messages : utilisez « Aucun message depuis »",
         )
     if any(kinds[i] == "numeric" for i in state_sensor_ids(body.definition)):
         raise HTTPException(
@@ -516,7 +535,12 @@ def describe_rule_preview(body: RuleIn, session: SessionDep, _: AppDep) -> Messa
     """Reformulation française d'une règle, sans l'enregistrer (aperçu de l'éditeur)."""
     _check_rule_sensors(session, body)
     return MessageOut(
-        message=describe_rule(body.definition, _sensor_names(session), _sensor_units(session))
+        message=describe_rule(
+            body.definition,
+            _sensor_names(session),
+            _sensor_units(session),
+            _sensor_words(session),
+        )
     )
 
 
@@ -534,7 +558,7 @@ def create_rule(body: RuleIn, runtime: RuntimeDep, session: SessionDep, token: A
     _audit(session, token.name, "rule.create", name=body.name)
     session.commit()
     runtime.engine.reload_rules()
-    return _rule_out(row, _sensor_names(session), _sensor_units(session))
+    return _rule_out(row, _sensor_names(session), _sensor_units(session), _sensor_words(session))
 
 
 @router.put("/rules/{rule_id}", response_model=RuleOut)
@@ -550,7 +574,7 @@ def update_rule(
     _audit(session, token.name, "rule.update", id=rule_id)
     session.commit()
     runtime.engine.reload_rules()
-    return _rule_out(row, _sensor_names(session), _sensor_units(session))
+    return _rule_out(row, _sensor_names(session), _sensor_units(session), _sensor_words(session))
 
 
 @router.delete("/rules/{rule_id}", response_model=MessageOut)
@@ -643,8 +667,10 @@ def export_dataset(
 ) -> dict[str, Any]:
     """Instantané des données d'apprentissage. Format provisoire, figé avec le lab (jalon M4)."""
 
-    # Les mesures et les capteurs de sécurité servent aux règles, pas au modèle.
-    learned = select(Sensor).where(Sensor.value_type == "binary", Sensor.category != "security")
+    # Mesures, capteurs de sécurité et services servent aux règles, pas au modèle.
+    learned = select(Sensor).where(
+        Sensor.value_type == "binary", Sensor.category.not_in(RULES_ONLY)
+    )
     ids = [s.id for s in session.scalars(learned)]
 
     def rows(model: Any, column: Any, by_sensor: bool = False) -> list[dict[str, Any]]:
