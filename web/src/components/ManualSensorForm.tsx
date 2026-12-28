@@ -12,7 +12,7 @@ import { Button, Card, Field, Input, Notice, Select } from "./ui";
 
 const KEY_HINTS: Record<string, string> = {
   mqtt_z2m: "appareil/propriété, ex. TH10_frigo/temperature",
-  mqtt_topics: "topic, ou topic::champ pour un message JSON, ex. homeos-events/file_transfer/backup-escarcelle::state",
+  mqtt_topics: "topic, ou topic::champ pour un message JSON, ex. homeos-events/estafette/backup-escarcelle::state",
   datasette: "nom de série de la table history, ex. sensor_frigo_temperature",
   sqlite_file: "nom de série de la table history, ex. sensor_frigo_temperature",
 };

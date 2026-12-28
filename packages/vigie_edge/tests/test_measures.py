@@ -235,7 +235,7 @@ def test_silence_waits_for_the_catch_up_after_a_restart(tmp_path: Path, broker_d
     with TestClient(create_app(cfg)) as client:
         fridge_id = watched_fridge(client, broker_db)
 
-    # Pendant l'arrêt, la sonde a continué de relever : le data_broker a tout gardé.
+    # Pendant l'arrêt, la sonde a continué de relever : Ruche a tout gardé.
     conn.executemany(
         "INSERT INTO history (name, ts, value) VALUES (?, ?, ?)",
         fridge_rows(stopped_at + 1800, time.time() - 60),

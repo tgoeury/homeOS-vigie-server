@@ -128,7 +128,7 @@ def get_state(runtime: RuntimeDep, session: SessionDep, _: AppDep) -> StateOut:
         pending_alerts=pending or 0,
         triage_count=len(_triage_pool(session, now)),
         configured=bool(sensors),
-        # Posée par le deployer homeOS ; l'application y lit la liste des profils.
+        # Posée par Majordome ; l'application y lit la liste des profils.
         homeos_portal_url=homeos_profiles.portal_url(),
     )
 

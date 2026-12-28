@@ -1,7 +1,7 @@
 """Source MQTT générique : n'importe quel message du broker.
 
 Clé d'un capteur : `topic`, ou `topic::champ` pour lire un champ d'un message JSON
-(`homeos-events/file_transfer/backup-escarcelle::state`, `cave/sonde::air.temp`). Les jokers
+(`homeos-events/estafette/backup-escarcelle::state`, `cave/sonde::air.temp`). Les jokers
 MQTT (`+`, `#`) sont permis pour un capteur qui ne suit que l'arrivée des messages.
 
 Lecture seule. Un message *retenu* est relu à chaque connexion : il est daté par son propre

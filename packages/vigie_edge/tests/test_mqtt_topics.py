@@ -19,7 +19,7 @@ from vigie_edge.sources import parse_config
 from vigie_edge.sources.base import MqttTopicsConfig, RawPoint
 from vigie_edge.sources.mqtt_topics import MqttTopicsSource
 
-BACKUP = "homeos-events/file_transfer/backup-escarcelle"
+BACKUP = "homeos-events/estafette/backup-escarcelle"
 H = 3600.0
 
 
@@ -30,7 +30,7 @@ def message(topic: str, payload: Any, retain: bool = False) -> SimpleNamespace:
 
 def event(state: str, ts: float) -> dict[str, Any]:
     at = datetime.fromtimestamp(ts, UTC).isoformat()
-    return {"service": "file_transfer", "state": state, "message": "", "at": at, "details": {}}
+    return {"service": "estafette", "state": state, "message": "", "at": at, "details": {}}
 
 
 class FakeClient:
@@ -129,7 +129,7 @@ def test_discovery_proposes_events_presence_measures_and_plain_topics(
     backup = found[f"{BACKUP}::state"]
     assert (backup.value_type, backup.category, backup.current_state) == ("binary", "service", 0)
     assert backup.suggested_value_map == {"true_values": ["error"], "false_values": ["ok"]}
-    assert backup.suggested_name == "file_transfer · backup-escarcelle"
+    assert backup.suggested_name == "estafette · backup-escarcelle"
     presence = found["homeos-registry/portal/state"]
     assert presence.suggested_value_map["true_values"] == ["offline"]  # type: ignore[index]
     probe = found["cave/temperature"]

@@ -1,4 +1,4 @@
-"""Aides de test : une source SQLite synthétique au schéma du data_broker, et un client d'API."""
+"""Aides de test : une source SQLite synthétique au schéma de Ruche, et un client d'API."""
 
 from __future__ import annotations
 

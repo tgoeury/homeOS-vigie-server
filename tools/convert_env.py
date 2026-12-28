@@ -4,7 +4,7 @@
 
 Part de config.example.yml (commentaires compris) et y reporte les valeurs VIGIE_<CLÉ> de
 l'ancien fichier pour les clés de config.yml. Les réglages de déploiement (VIGIE_PORT,
-VIGIE_DATA_DIR, annonce au portail…) sont posés par le deployer : ils sont signalés puis
+VIGIE_DATA_DIR, annonce au portail…) sont posés par Majordome : ils sont signalés puis
 ignorés. Les valeurs ne sont jamais affichées. N'écrase pas un fichier existant.
 """
 

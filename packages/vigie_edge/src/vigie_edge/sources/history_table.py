@@ -1,4 +1,4 @@
-"""Sources adossées au schéma du data_broker homeOS : tables `cache` et `history`.
+"""Sources adossées au schéma de Ruche (homeOS) : tables `cache` et `history`.
 
 Deux transports pour le même SQL : Datasette (HTTP) et fichier SQLite monté en lecture
 seule. Toutes les requêtes sont servies par l'index `(name, ts)` — égalité sur `name`,
